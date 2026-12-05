@@ -1,0 +1,11 @@
+.vscode
+.venv
+.pytest_cache
+.ruff_cache
+.dataset
+.archive
+.output
+__pycache__
+*.py[cod]
+train_images_labels_targets.tar
+*.egg-info/

@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "speech-emotion-research"
+version = "0.1.0"
+description = "multimodal speech-emotion recognition research"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = [
+  "librosa>=0.10,<1",
+  "matplotlib>=3.8,<4",
+  "numpy>=1.26,<3",
+  "openai-whisper>=20240930",
+  "pandas>=2.0,<3",
+  "praat-parselmouth>=0.4,<1",
+  "pyroomacoustics>=0.8,<1",
+  "scikit-learn>=1.4,<2",
+  "scipy>=1.12,<2",
+  "seaborn>=0.13,<1",
+  "torch>=2.2",
+  "tqdm>=4.66,<5",
+  "transformers>=4.40,<6"
+]
+
+[project.scripts]
+speech-emotion = "main:main"
+
+[tool.setuptools]
+py-modules = ["main"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["config*", "src*"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
