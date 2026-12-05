@@ -21,7 +21,7 @@ from transformers import (
     WavLMModel,
 )
 
-from .audio_preprocess import augment_audio, load_and_prepare
+from src.preprocessing.audio_preprocess import augment_audio, load_and_prepare
 
 log = logging.getLogger(__name__)
 

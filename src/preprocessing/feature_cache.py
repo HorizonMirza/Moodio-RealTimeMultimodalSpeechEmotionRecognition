@@ -13,7 +13,6 @@ from typing import Any, Mapping
 from tqdm import tqdm
 
 from .feature_extraction import FrozenFeatureExtractors, extract_sample
-from ..provenance import source_snapshot
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +38,10 @@ def build_cache_identity(
     config: Mapping[str, Any],
     extractors: FrozenFeatureExtractors,
 ) -> dict[str, Any]:
+    feature_pipeline_version = int(config["cache_schema_version"])
+    if feature_pipeline_version <= 0:
+        raise ValueError("cache_schema_version must be positive")
+
     source_records = []
 
     for _, row in dataframe.iterrows():
@@ -86,13 +89,14 @@ def build_cache_identity(
     )
 
     identity = {
-        "schema_version": int(config["cache_schema_version"]),
+        # Bump cache_schema_version whenever preprocessing, augmentation, or
+        # feature-extraction behavior changes in a cache-incompatible way.
+        "feature_pipeline_version": feature_pipeline_version,
         "cache_name": cache_name,
         "split_role": split_role,
         "transcript_source": transcript_source,
         "feature_config": {key: config[key] for key in feature_config_keys},
         "resolved_model_revisions": extractors.resolved_revisions,
-        "source_code": source_snapshot(),
         "sources": source_records,
     }
 
