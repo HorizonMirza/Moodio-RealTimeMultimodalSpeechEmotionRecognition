@@ -55,6 +55,6 @@ def make_feature_loader(
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=int(config["num_workers"]),
-        pin_memory=str(config["device"]).startswith("cuda"),
+        pin_memory=bool(config["pin_memory"]),
         generator=generator,
     )

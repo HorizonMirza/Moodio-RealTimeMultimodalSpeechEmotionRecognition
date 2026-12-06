@@ -1,4 +1,4 @@
-# Copyright 2025-2026 Muhammad Nizwa. All rights reserved.
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
 
 """Training checkpoint and early-stopping callbacks."""
 

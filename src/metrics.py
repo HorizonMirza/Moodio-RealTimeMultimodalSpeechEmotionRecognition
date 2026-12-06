@@ -77,48 +77,48 @@ def compute_classification_metrics(
     }
 
 
-def group_bootstrap_confidence_intervals(
-    y_true: list[int],
-    y_pred: list[int],
-    group_ids: list[str],
-    labels: Iterable[int],
-    *,
-    iterations: int = 10000,
-    seed: int = 42,
-) -> dict[str, list[float]]:
-    """
-    Bootstrap independent groups rather than correlated rows.
-    """
-    if not (len(y_true) == len(y_pred) == len(group_ids)):
-        raise ValueError("Labels, predictions, and group IDs must have equal length")
+# def group_bootstrap_confidence_intervals(
+#     y_true: list[int],
+#     y_pred: list[int],
+#     group_ids: list[str],
+#     labels: Iterable[int],
+#     *,
+#     iterations: int = 10000,
+#     seed: int = 42,
+# ) -> dict[str, list[float]]:
+#     """
+#     Bootstrap independent groups rather than correlated rows.
+#     """
+#     if not (len(y_true) == len(y_pred) == len(group_ids)):
+#         raise ValueError("Labels, predictions, and group IDs must have equal length")
 
-    unique_groups = sorted(set(group_ids))
+#     unique_groups = sorted(set(group_ids))
 
-    if len(unique_groups) < 2:
-        raise ValueError("At least two independent groups are required for bootstrap")
+#     if len(unique_groups) < 2:
+#         raise ValueError("At least two independent groups are required for bootstrap")
 
-    indices_by_group = {
-        group: [index for index, value in enumerate(group_ids) if value == group]
-        for group in unique_groups
-    }
-    rng = np.random.default_rng(seed)
-    samples = {metric: [] for metric in ("uar", "macro_f1", "weighted_f1", "accuracy")}
+#     indices_by_group = {
+#         group: [index for index, value in enumerate(group_ids) if value == group]
+#         for group in unique_groups
+#     }
+#     rng = np.random.default_rng(seed)
+#     samples = {metric: [] for metric in ("uar", "macro_f1", "weighted_f1", "accuracy")}
 
-    for _ in range(iterations):
-        drawn_groups = rng.choice(unique_groups, size=len(unique_groups), replace=True)
-        indices = [index for group in drawn_groups for index in indices_by_group[group]]
-        metrics = compute_classification_metrics(
-            [y_true[index] for index in indices],
-            [y_pred[index] for index in indices],
-            labels,
-        )
-        for metric in samples:
-            samples[metric].append(float(metrics[metric]))
+#     for _ in range(iterations):
+#         drawn_groups = rng.choice(unique_groups, size=len(unique_groups), replace=True)
+#         indices = [index for group in drawn_groups for index in indices_by_group[group]]
+#         metrics = compute_classification_metrics(
+#             [y_true[index] for index in indices],
+#             [y_pred[index] for index in indices],
+#             labels,
+#         )
+#         for metric in samples:
+#             samples[metric].append(float(metrics[metric]))
 
-    return {
-        metric: [
-            float(np.quantile(values, 0.025)),
-            float(np.quantile(values, 0.975)),
-        ]
-        for metric, values in samples.items()
-    }
+#     return {
+#         metric: [
+#             float(np.quantile(values, 0.025)),
+#             float(np.quantile(values, 0.975)),
+#         ]
+#         for metric, values in samples.items()
+#     }

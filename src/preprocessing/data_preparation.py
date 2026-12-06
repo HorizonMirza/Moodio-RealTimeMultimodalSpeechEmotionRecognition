@@ -85,12 +85,15 @@ def find_iemocap_wav(
     session_path: str | os.PathLike[str],
     utterance_id: str,
 ) -> str | None:
+    """
+    Find wav file path for IEMOCAP audio sentences.
+    """
     scene = "_".join(utterance_id.split("_")[:-1])
     path = Path(session_path) / "sentences" / "wav" / scene / f"{utterance_id}.wav"
     return str(path) if path.exists() else None
 
 
-def build_iemocap_dataframe(config: Mapping[str, Any]):
+def build_iemocap_dataframe(config: Mapping[str, Any], num_sessions: int = 5):
     """
     Build one training dataframe containing all five IEMOCAP sessions.
     """
@@ -98,7 +101,7 @@ def build_iemocap_dataframe(config: Mapping[str, Any]):
 
     all_records: list[dict[str, Any]] = []
 
-    for session_number in range(1, 6):
+    for session_number in range(1, num_sessions + 1):
         session_path = root / f"Session{session_number}"
 
         if not session_path.is_dir():
@@ -127,25 +130,13 @@ def build_iemocap_dataframe(config: Mapping[str, Any]):
         raise ValueError("No usable IEMOCAP utterances were found")
 
     dataframe = pd.DataFrame(all_records)
-    expected_sessions = {1, 2, 3, 4, 5}
+
     loaded_sessions = set(dataframe["session"].unique())
-
-    if loaded_sessions != expected_sessions:
-        raise ValueError(
-            "Full IEMOCAP training requires usable utterances from every session; "
-            f"loaded sessions: {sorted(loaded_sessions)}"
-        )
-
-    expected_labels = set(config["iemocap_label_map"].values())
     loaded_labels = set(dataframe["label"].unique())
 
-    if loaded_labels != expected_labels:
-        raise ValueError(
-            "The complete IEMOCAP dataframe does not contain every configured "
-            f"class; loaded labels: {sorted(loaded_labels)}"
-        )
-
     log.info("IEMOCAP total samples: %d", len(dataframe))
+    log.info("IEMOCAP loaded sessions: %d", loaded_sessions)
+    log.info("IEMOCAP loaded labels: %d", loaded_labels)
 
     if not dataframe.empty:
         log.info("\n%s", dataframe["emotion"].value_counts())

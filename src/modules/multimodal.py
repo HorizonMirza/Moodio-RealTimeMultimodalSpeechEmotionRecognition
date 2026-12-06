@@ -9,6 +9,7 @@ from typing import Any, Mapping
 import torch
 from torch import nn
 
+from config.conf_utils import DEFAULT_PRETRAINING_CONFIG_PATH, load_config
 from src.modules.co_attention import MultiLevelCoAttention
 from src.modules.mel_encoder import MelSpectrogramEncoder
 from src.modules.multiscale_cnn import MultiScaleCNN
@@ -225,10 +226,11 @@ def _print_parameter_report(model: nn.Module) -> None:
 
 
 def _run_forward_demo() -> None:
-    from config.conf_utils import load_config
-
     torch.manual_seed(42)
-    config = load_config()
+    config = load_config(
+        DEFAULT_PRETRAINING_CONFIG_PATH,
+        stage="pretraining",
+    )
     batch_size = 2
     num_classes = len(config["iemocap_label_map"])
     stat_dim = (3 * int(config["n_mfcc"]) + 3) * 6
@@ -238,7 +240,7 @@ def _run_forward_demo() -> None:
         num_classes=num_classes,
         config=config,
         stat_dim=stat_dim,
-        dropout=float(config["p1_dropout"]),
+        dropout=float(config["dropout"]),
     ).eval()
 
     mel_frames = int(config["mel_frames"])

@@ -25,7 +25,7 @@ from .feature_extraction import (
     extract_sample,
     pad_or_trim_2d,
 )
-from .feature_cache import build_cache_identity, build_feature_cache, sha256_file
+from .feature_cache import build_feature_cache
 from .ser_dataset import SERDataset, make_feature_loader
 
 __all__ = [
@@ -48,9 +48,7 @@ __all__ = [
     "extract_mfcc_features",
     "extract_sample",
     "pad_or_trim_2d",
-    "build_cache_identity",
     "build_feature_cache",
-    "sha256_file",
     "SERDataset",
     "make_feature_loader",
 ]

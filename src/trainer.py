@@ -26,15 +26,6 @@ from src.metrics import compute_classification_metrics
 from src.utils import get_amp_dtype, print_parameter_summary, time_formatter
 
 
-def _config_value(config: Mapping[str, Any], key: str, legacy_key: str) -> Any:
-    """
-    Read the new trainer key while supporting the current phase-one config.
-    """
-    if key in config:
-        return config[key]
-    return config[legacy_key]
-
-
 def _labels_from_dataset(dataset) -> list[int]:
     """
     Read labels from a dataset without loading feature arrays when possible.
@@ -115,11 +106,9 @@ class SERTrainer:
         self.device = torch.device(config["device"])
         self.model = model.to(self.device)
 
-        self.epochs = int(_config_value(config, "epochs", "p1_epochs"))
-        self.learning_rate = float(_config_value(config, "lr", "p1_lr"))
-        self.weight_decay = float(
-            _config_value(config, "weight_decay", "p1_weight_decay")
-        )
+        self.epochs = int(config["epochs"])
+        self.learning_rate = float(config["lr"])
+        self.weight_decay = float(config["weight_decay"])
         self.grad_clip = float(config.get("grad_clip", 1.0))
 
         if self.epochs <= 0:
@@ -130,12 +119,14 @@ class SERTrainer:
             raise ValueError("grad_clip must be positive")
 
         class_weights = None
+
         if bool(config.get("balance_classes", True)):
             class_weights = compute_class_weights(
                 train_loader,
                 self.num_classes,
                 self.device,
             )
+
         self.criterion = nn.CrossEntropyLoss(weight=class_weights)
 
         trainable_parameters = [
@@ -143,6 +134,7 @@ class SERTrainer:
             for parameter in self.model.parameters()
             if parameter.requires_grad
         ]
+
         if not trainable_parameters:
             raise ValueError("No trainable parameters found for optimizer setup")
 
@@ -179,12 +171,7 @@ class SERTrainer:
             early_stopping = None
 
             if self.val_loader is not None:
-                patience = int(
-                    config.get(
-                        "early_stopping_patience",
-                        config.get("p1_patience", 10),
-                    )
-                )
+                patience = int(config.get("early_stopping_patience", 10))
                 early_stopping = EarlyStopping(
                     patience=patience,
                     epsilon=float(config.get("early_stopping_epsilon", 1e-4)),
@@ -349,6 +336,7 @@ class SERTrainer:
         val_metrics: Mapping[str, Any] | None,
     ) -> dict[str, Any]:
         architecture = None
+
         if hasattr(self.model, "architecture_metadata"):
             architecture = self.model.architecture_metadata()
 
@@ -390,7 +378,9 @@ class SERTrainer:
                 training=True,
                 description=f"SER epoch {epoch}",
             )
+
             val_metrics = None
+
             if self.val_loader is not None:
                 val_metrics = self._run_epoch(
                     self.val_loader,
@@ -400,7 +390,10 @@ class SERTrainer:
 
             self.scheduler.step()
 
-            monitored_metrics = val_metrics or train_metrics
+            monitored_metrics = (
+                val_metrics if val_metrics is not None else train_metrics
+            )
+
             if self.monitor_metric not in monitored_metrics:
                 raise KeyError(
                     f"Unknown monitor metric {self.monitor_metric!r}; "
@@ -408,6 +401,7 @@ class SERTrainer:
                 )
 
             monitor_value = float(monitored_metrics[self.monitor_metric])
+
             if not math.isfinite(monitor_value):
                 raise FloatingPointError(
                     f"Non-finite {self.monitor_metric}: {monitor_value}"
@@ -424,6 +418,7 @@ class SERTrainer:
             self.history.append(epoch_record)
 
             elapsed = time_formatter(time.time() - epoch_start)
+
             message = (
                 f"Epoch {epoch}/{self.epochs} - {elapsed} | "
                 f"train_loss={train_metrics['loss']:.6f} | "

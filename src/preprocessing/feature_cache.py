@@ -1,4 +1,4 @@
-"""Content-validated feature caching with reproducible augmentation replicas."""
+"""Fingerprint-guarded feature caching with reproducible augmentations."""
 
 from __future__ import annotations
 
@@ -17,32 +17,25 @@ from .feature_extraction import FrozenFeatureExtractors, extract_sample
 log = logging.getLogger(__name__)
 
 
-def sha256_file(path: str | Path, chunk_size: int = 1024 * 1024) -> str:
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        while chunk := handle.read(chunk_size):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _json_digest(payload: Any) -> str:
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(encoded).hexdigest()
 
 
-def build_cache_identity(
+def build_cache_manifest(
     dataframe,
-    cache_name: str,
     split_role: str,
     transcript_source: str,
     config: Mapping[str, Any],
     extractors: FrozenFeatureExtractors,
 ) -> dict[str, Any]:
-    feature_pipeline_version = int(config["cache_schema_version"])
-    if feature_pipeline_version <= 0:
+    cache_version = int(config["cache_schema_version"])
+
+    if cache_version <= 0:
         raise ValueError("cache_schema_version must be positive")
 
-    source_records = []
+    source_digest = hashlib.sha256()
+    source_count = 0
 
     for _, row in dataframe.iterrows():
         wav_path = Path(row["wav_path"])
@@ -50,21 +43,26 @@ def build_cache_identity(
         if not wav_path.is_file():
             raise FileNotFoundError(f"Audio file not found: {wav_path}")
 
-        source_records.append(
-            {
-                "utterance_id": str(row.get("utterance_id", "")),
-                "wav_path": str(wav_path.resolve()),
-                "wav_sha256": sha256_file(wav_path),
-                "transcript": str(row.get("transcript", "")),
-                "label": int(row["label"]),
-                "session": (
-                    int(row["session"])
-                    if "session" in row and row.get("session", None) is not None
-                    else None
-                ),
-                "group_id": (str(row.get("group_id", row.get("speaker", ""))) or None),
-            }
+        file_stat = wav_path.stat()
+        source = {
+            "utterance_id": str(row.get("utterance_id", "")),
+            "wav_path": str(wav_path.resolve()),
+            "wav_size": file_stat.st_size,
+            "wav_mtime_ns": file_stat.st_mtime_ns,
+            "transcript": str(row.get("transcript", "")),
+            "label": int(row["label"]),
+            "session": (
+                int(row["session"])
+                if "session" in row and row.get("session", None) is not None
+                else None
+            ),
+            "group_id": str(row.get("group_id", row.get("speaker", ""))),
+        }
+        source_digest.update(
+            json.dumps(source, sort_keys=True, separators=(",", ":")).encode()
         )
+        source_digest.update(b"\n")
+        source_count += 1
 
     feature_config_keys = (
         "target_sr",
@@ -88,21 +86,19 @@ def build_cache_identity(
         "whisper_beam_size",
     )
 
-    identity = {
-        # Bump cache_schema_version whenever preprocessing, augmentation, or
-        # feature-extraction behavior changes in a cache-incompatible way.
-        "feature_pipeline_version": feature_pipeline_version,
-        "cache_name": cache_name,
+    feature_inputs = {
         "split_role": split_role,
         "transcript_source": transcript_source,
         "feature_config": {key: config[key] for key in feature_config_keys},
         "resolved_model_revisions": extractors.resolved_revisions,
-        "sources": source_records,
     }
 
-    identity["fingerprint"] = _json_digest(identity)
-
-    return identity
+    return {
+        "cache_version": cache_version,
+        "source_count": source_count,
+        "source_fingerprint": source_digest.hexdigest(),
+        "feature_fingerprint": _json_digest(feature_inputs),
+    }
 
 
 def _augmentation_seed(base_seed: int, utterance_id: str, index: int) -> int:
@@ -120,7 +116,7 @@ def build_feature_cache(
     transcript_source: str = "provided",
 ) -> list[dict[str, Any]]:
     """
-    Build or load a cache only when its complete identity matches.
+    Load matching features or require manual deletion of a stale cache.
     """
     if split_role not in {"train", "validation", "test"}:
         raise ValueError("split_role must be train, validation, or test")
@@ -132,31 +128,42 @@ def build_feature_cache(
     cache_path = cache_dir / "features.pkl"
     manifest_path = cache_dir / "manifest.json"
 
-    identity = build_cache_identity(
+    expected_manifest = build_cache_manifest(
         dataframe,
-        cache_name,
         split_role,
         transcript_source,
         config,
         extractors,
     )
 
-    if cache_path.exists() and manifest_path.exists():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        cache_hash_matches = manifest.get("features_sha256") == sha256_file(cache_path)
+    cache_exists = cache_path.exists()
+    manifest_exists = manifest_path.exists()
 
-        if (
-            manifest.get("fingerprint") == identity["fingerprint"]
-            and cache_hash_matches
-        ):
+    if cache_exists != manifest_exists:
+        raise RuntimeError(
+            f"Incomplete feature cache at {cache_dir}. Delete this directory "
+            "and run again."
+        )
+
+    if cache_exists:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+        if manifest == expected_manifest:
             log.info("Loading validated cache: %s", cache_name)
             with cache_path.open("rb") as handle:
                 return pickle.load(handle)
 
-        log.info("Invalidating stale cache: %s", cache_name)
+        changed = sorted(
+            key
+            for key in set(manifest) | set(expected_manifest)
+            if manifest.get(key) != expected_manifest.get(key)
+        )
+        raise RuntimeError(
+            f"Feature cache does not match current inputs ({', '.join(changed)}). "
+            f"Delete {cache_dir} and run again."
+        )
 
     records: list[dict[str, Any]] = []
-    failures: list[dict[str, str]] = []
 
     augmentation_count = (
         int(config["train_augmentations_per_sample"]) if split_role == "train" else 0
@@ -195,33 +202,11 @@ def build_feature_cache(
                 )
                 records.append(features)
             except Exception as error:
-                failures.append(
-                    {
-                        "utterance_id": utterance_id,
-                        "variant": variant_name,
-                        "error_type": type(error).__name__,
-                        "error": str(error),
-                    }
-                )
-
-    allowed_failures = int(config["feature_failure_limit"])
-    manifest = {
-        **identity,
-        "record_count": len(records),
-        "failure_count": len(failures),
-        "failures": failures,
-    }
+                raise RuntimeError(
+                    f"Feature extraction failed for {utterance_id} " f"({variant_name})"
+                ) from error
 
     cache_dir.mkdir(parents=True, exist_ok=True)
-
-    if len(failures) > allowed_failures:
-        manifest_tmp = manifest_path.with_suffix(".json.tmp")
-        manifest_tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        manifest_tmp.replace(manifest_path)
-        raise RuntimeError(
-            f"Feature extraction failed for {len(failures)} variants; "
-            f"allowed limit is {allowed_failures}. See {manifest_path}."
-        )
 
     cache_tmp = cache_path.with_suffix(".pkl.tmp")
     with cache_tmp.open("wb") as handle:
@@ -229,9 +214,11 @@ def build_feature_cache(
 
     cache_tmp.replace(cache_path)
 
-    manifest["features_sha256"] = sha256_file(cache_path)
     manifest_tmp = manifest_path.with_suffix(".json.tmp")
-    manifest_tmp.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    manifest_tmp.write_text(
+        json.dumps(expected_manifest, indent=2),
+        encoding="utf-8",
+    )
     manifest_tmp.replace(manifest_path)
 
     return records
