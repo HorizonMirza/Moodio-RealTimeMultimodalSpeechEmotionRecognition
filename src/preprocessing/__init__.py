@@ -1,4 +1,8 @@
-"""Public data, audio, feature-extraction, and dataset interfaces."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Public data, audio, feature-extraction, and dataset interfaces.
+"""
 
 from .audio_preprocess import (
     PreparedAudio,

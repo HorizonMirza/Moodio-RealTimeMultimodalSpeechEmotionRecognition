@@ -1,4 +1,8 @@
-"""Waveform loading and reproducible augmentation."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Waveform loading and reproducible augmentation.
+"""
 
 from __future__ import annotations
 
@@ -116,7 +120,12 @@ def apply_rir(
         rng.uniform(2.5, 4),
     ]
 
-    room = pra.ShoeBox(room_dimensions, fs=sample_rate, max_order=10, absorption=0.35)
+    room = pra.ShoeBox(
+        room_dimensions,
+        fs=sample_rate,
+        max_order=10,
+        materials=pra.Material(0.35),
+    )
     room.add_source([1.5, 1.5, 1.0], signal=waveform)
 
     microphone = np.array([[room_dimensions[0] / 2], [room_dimensions[1] / 2], [1.0]])

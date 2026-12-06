@@ -1,4 +1,8 @@
-"""Runtime, reproducibility, and filesystem utilities."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Runtime, reproducibility, and filesystem utilities.
+"""
 
 from __future__ import annotations
 

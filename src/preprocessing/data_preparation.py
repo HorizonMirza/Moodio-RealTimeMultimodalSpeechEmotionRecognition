@@ -1,4 +1,8 @@
-"""Dataset discovery, label parsing, and full-dataset assembly."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Dataset discovery, label parsing, and full-dataset assembly.
+"""
 
 from __future__ import annotations
 
@@ -135,8 +139,8 @@ def build_iemocap_dataframe(config: Mapping[str, Any], num_sessions: int = 5):
     loaded_labels = set(dataframe["label"].unique())
 
     log.info("IEMOCAP total samples: %d", len(dataframe))
-    log.info("IEMOCAP loaded sessions: %d", loaded_sessions)
-    log.info("IEMOCAP loaded labels: %d", loaded_labels)
+    log.info("IEMOCAP loaded sessions: %s", sorted(loaded_sessions))
+    log.info("IEMOCAP loaded labels: %s", sorted(loaded_labels))
 
     if not dataframe.empty:
         log.info("\n%s", dataframe["emotion"].value_counts())

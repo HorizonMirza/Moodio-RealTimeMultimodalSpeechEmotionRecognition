@@ -1,4 +1,8 @@
-"""Configuration helpers for the speech-emotion research pipeline."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Configuration helpers for the speech-emotion research pipeline.
+"""
 
 from .config_utils import (
     DEFAULT_FINETUNING_CONFIG_PATH,

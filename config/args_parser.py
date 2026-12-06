@@ -1,4 +1,8 @@
-"""Command-line parsing for staged speech-emotion training."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Command-line parsing for staged speech-emotion training.
+"""
 
 from __future__ import annotations
 

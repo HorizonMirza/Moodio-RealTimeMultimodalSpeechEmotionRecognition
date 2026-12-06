@@ -9,3 +9,4 @@ __pycache__
 *.py[cod]
 train_images_labels_targets.tar
 *.egg-info/
+docs

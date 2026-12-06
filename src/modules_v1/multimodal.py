@@ -1,4 +1,8 @@
-"""Mask-aware multimodal SER architecture for the corrected baseline."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Mask-aware multimodal SER architecture for the corrected baseline.
+"""
 
 from __future__ import annotations
 
@@ -10,9 +14,9 @@ import torch
 from torch import nn
 
 from config.config_utils import DEFAULT_PRETRAINING_CONFIG_PATH, load_config
-from src.modules.co_attention import MultiLevelCoAttention
-from src.modules.mel_encoder import MelSpectrogramEncoder
-from src.modules.multiscale_cnn import MultiScaleCNN
+from src.modules_v1.co_attention import MultiLevelCoAttention
+from src.modules_v1.mel_encoder import MelSpectrogramEncoder
+from src.modules_v1.multiscale_cnn import MultiScaleCNN
 
 
 def _masked_mean(sequence: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
@@ -45,13 +49,15 @@ class MultimodalSERModel(nn.Module):
             else text_branch_dropout
         )
         self.n_mels = int(config["n_mels"])
+        self.wavlm_dim = int(config["wavlm_dim"])
+        self.bert_dim = int(config["bert_dim"])
         self.mfcc_dim = 3 * int(config["n_mfcc"]) + 3
         branch_dimensions: list[int] = []
 
         # Joint learned and handcrafted acoustic sequence branch.
         if self.modalities["wavlm"] and self.modalities["mfcc"]:
             self.co_attention = MultiLevelCoAttention(
-                wavlm_dim=768,
+                wavlm_dim=self.wavlm_dim,
                 mfcc_dim=self.mfcc_dim,
                 num_heads=4,
                 dropout=0.1,
@@ -60,7 +66,7 @@ class MultimodalSERModel(nn.Module):
         # wavlm modalities only
         elif self.modalities["wavlm"]:
             self.wavlm_only = nn.Sequential(
-                nn.Linear(768, 256),
+                nn.Linear(self.wavlm_dim, 256),
                 nn.GELU(),
                 nn.LayerNorm(256),
             )
@@ -83,15 +89,15 @@ class MultimodalSERModel(nn.Module):
                 )
             if self.bert_branches["local_cnn"]:
                 self.bert_local_cnn = MultiScaleCNN(
-                    input_dim=768,
+                    input_dim=self.bert_dim,
                     num_filters=128,
                     kernel_sizes=[2, 3, 5],
                     dropout=self.text_branch_dropout,
                 )
             if self.bert_branches["global_cls"]:
                 self.bert_global_adapter = nn.Sequential(
-                    nn.LayerNorm(768),
-                    nn.Linear(768, 256),
+                    nn.LayerNorm(self.bert_dim),
+                    nn.Linear(self.bert_dim, 256),
                     nn.GELU(),
                     nn.LayerNorm(256),
                     nn.Dropout(self.text_branch_dropout),
@@ -143,6 +149,8 @@ class MultimodalSERModel(nn.Module):
             "text_branch_dropout": self.text_branch_dropout,
             "text_fusion": "exclusive_branch",
             "n_mels": self.n_mels,
+            "wavlm_dim": self.wavlm_dim,
+            "bert_dim": self.bert_dim,
             "mfcc_dim": self.mfcc_dim,
             "fusion_dim": self.fusion_dim,
         }
@@ -255,8 +263,8 @@ def _run_forward_demo() -> None:
         mel_frames,
     )
     mfcc_seq = torch.randn(batch_size, mfcc_frames, mfcc_dim)
-    wavlm = torch.randn(batch_size, wavlm_frames, 768)
-    bert = torch.randn(batch_size, bert_tokens, 768)
+    wavlm = torch.randn(batch_size, wavlm_frames, int(config["wavlm_dim"]))
+    bert = torch.randn(batch_size, bert_tokens, int(config["bert_dim"]))
     stat = torch.randn(batch_size, stat_dim)
 
     mel_mask = _demo_length_mask(

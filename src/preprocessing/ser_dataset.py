@@ -1,4 +1,8 @@
-"""PyTorch dataset and loader for cached multimodal features."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+PyTorch dataset and loader for cached multimodal features.
+"""
 
 from __future__ import annotations
 

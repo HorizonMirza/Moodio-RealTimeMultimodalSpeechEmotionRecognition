@@ -23,12 +23,10 @@ research improvement.
 - A 123-track temporal MFCC branch containing MFCC, delta, delta-delta,
   zero-crossing rate, RMS energy, and pitch
 - Versioned, architecture-compatible checkpoints
-- Manifest-validated feature caches with content hashes
+- Fingerprint-guarded feature caches with explicit manual invalidation
 - Original samples plus deterministic augmentation replicas for training only
 - Matched call-center training/deployment transcript sources
 - Group-safe call-center validity gates
-- Retrained structural modality ablations
-- A distinct final IEMOCAP source checkpoint trained after cross-validation
 
 ## Layout
 
@@ -40,8 +38,10 @@ Final_Project_Speech/
 ├── MIGRATION_MAP.md
 ├── config/
 │   ├── args_parser.py
-│   ├── conf_utils.py
-│   └── default.json
+│   ├── config_schema.py
+│   ├── config_utils.py
+│   ├── default_pretraining.json
+│   └── default_finetuning.json
 ├── src/
 │   ├── data.py
 │   ├── preprocess.py
@@ -54,7 +54,6 @@ Final_Project_Speech/
 │   ├── evaluation.py
 │   ├── experiments.py
 │   ├── inference.py
-│   ├── ablation.py
 │   └── modules/
 │       ├── co_attention.py
 │       ├── mel_encoder.py
@@ -87,34 +86,59 @@ Inspect the CLI without loading models:
 python main.py --help
 ```
 
-Run one development fold:
+Run full IEMOCAP pretraining for transfer: four training sessions and one
+validation session, with no IEMOCAP test split:
 
 ```bash
-python main.py --phase iemocap --session 1 --seed 42
+python main.py --stage pretraining \
+  --pretraining-mode full \
+  --pretraining-session-order '[1,2,3,4,5]' \
+  --pretraining-seed 42
 ```
 
-Run the corrected three-seed/five-fold protocol and then train the final source
-model using the median selected epoch:
+Run one speaker/session-disjoint benchmark fold with three training sessions,
+one validation session, and one test session:
 
 ```bash
-python main.py --phase cross-validation
+python main.py --stage pretraining \
+  --pretraining-mode benchmark \
+  --pretraining-session-order '[1,2,3,4,5]' \
+  --pretraining-seed 42
 ```
 
-Run grouped call-center transfer using the final source checkpoint:
+Run a minimal pretraining pipeline test with one sample per configured emotion
+class in each split. Only the sample counts and artifact names change; all
+training configuration values remain unchanged:
 
 ```bash
-python main.py --phase callcenter \
-  --pretrained-path .output/final_source/corrected_full/iemocap_final.pth
+python main.py --stage pretraining --test
 ```
 
-Run retrained structural ablations:
+Run call-center fine-tuning using the checkpoint configured in
+`default_finetuning.json`:
 
 ```bash
-python main.py --phase ablation
+python main.py --stage fine_tuning
 ```
 
-Use `--set KEY=VALUE` for declared configuration overrides. Results from a
-changed protocol must use a distinct experiment identity.
+Run both training stages in sequence. The pretraining checkpoint is passed
+directly to fine-tuning:
+
+```bash
+python main.py --stage all \
+  --pretraining-mode full \
+  --pretraining-session-order '[1,2,3,4,5]' \
+  --pretraining-seed 42 \
+  --finetuning-seed 42
+```
+
+Use `--pretraining-config` or `--finetuning-config` to select another JSON
+file. Every JSON field also has a stage-prefixed CLI override, such as
+`--pretraining-epochs 20` or `--finetuning-lr 0.00001`. Results from a changed
+protocol must use a distinct experiment identity.
+
+Evaluation and result analysis are intentionally performed in Jupyter
+notebooks, not by this training entry point.
 
 The text modality has two independently configurable representations:
 

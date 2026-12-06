@@ -1,4 +1,8 @@
-"""Mel-spectrogram encoder with learnable global aggregation."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Mel-spectrogram encoder with learnable global aggregation.
+"""
 
 from __future__ import annotations
 

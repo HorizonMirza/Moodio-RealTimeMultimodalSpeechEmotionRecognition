@@ -1,4 +1,8 @@
-"""Multi-scale token CNN used by the lexical branch."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Multi-scale token CNN used by the lexical branch.
+"""
 
 from __future__ import annotations
 

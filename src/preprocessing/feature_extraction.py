@@ -1,4 +1,8 @@
-"""Frozen pretrained and MFCC-centered acoustic feature extraction."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Frozen pretrained and MFCC-centered acoustic feature extraction.
+"""
 
 from __future__ import annotations
 
@@ -137,10 +141,10 @@ def compute_stat_functionals(features: Mapping[str, np.ndarray]) -> np.ndarray:
         )
         statistics.extend(
             (
-                float(np.nanmean(row)),
-                float(np.nanstd(row)),
-                float(np.nanmin(row)),
-                float(np.nanmax(row)),
+                float(np.mean(valid)),
+                float(np.std(valid)),
+                float(np.min(valid)),
+                float(np.max(valid)),
                 skew_value,
                 kurtosis_value,
             )
@@ -175,6 +179,14 @@ class FrozenFeatureExtractors:
         if self.wavlm_model.config.model_type != "wavlm":
             raise TypeError("The configured acoustic checkpoint is not a WavLM model")
 
+        actual_wavlm_dim = int(self.wavlm_model.config.hidden_size)
+        configured_wavlm_dim = int(config["wavlm_dim"])
+        if actual_wavlm_dim != configured_wavlm_dim:
+            raise ValueError(
+                "wavlm_dim does not match the checkpoint hidden size: "
+                f"configured {configured_wavlm_dim}, checkpoint {actual_wavlm_dim}"
+            )
+
         bert_checkpoint = config["bert_checkpoint"]
         bert_revision = config["bert_revision"]
 
@@ -188,6 +200,14 @@ class FrozenFeatureExtractors:
             bert_checkpoint,
             revision=bert_revision,
         ).eval()
+
+        actual_bert_dim = int(self.bert_model.config.dim)
+        configured_bert_dim = int(config["bert_dim"])
+        if actual_bert_dim != configured_bert_dim:
+            raise ValueError(
+                "bert_dim does not match the checkpoint hidden size: "
+                f"configured {configured_bert_dim}, checkpoint {actual_bert_dim}"
+            )
 
         self.wavlm_model.to(self.device)
         self.bert_model.to(self.device)
@@ -214,6 +234,11 @@ class FrozenFeatureExtractors:
             return_tensors="pt",
             padding=False,
         )
+        # Every call contains one unpadded waveform, so all input positions are
+        # valid. Dropping this redundant Boolean mask also avoids passing it
+        # alongside WavLM's floating-point relative-position mask, a combination
+        # deprecated by PyTorch's multi-head attention implementation.
+        inputs.pop("attention_mask", None)
         inputs = {key: value.to(self.device) for key, value in inputs.items()}
 
         with torch.no_grad():

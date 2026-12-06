@@ -1,4 +1,8 @@
-"""Command-line entry point for staged speech-emotion model training."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Command-line entry point for staged speech-emotion model training.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,7 @@ from typing import Any, Mapping, Sequence
 import torch
 
 from config.args_parser import parse_config
-from src.modules import MultimodalSERModel
+from src.modules_v1 import MultimodalSERModel
 from src.preprocessing import (
     FrozenFeatureExtractors,
     build_callcenter_dataframe,
@@ -31,6 +35,8 @@ TRANSFER_CONFIG_KEYS = (
     "mfcc_frames",
     "wavlm_frames",
     "bert_seq_len",
+    "wavlm_dim",
+    "bert_dim",
     "dropout",
     "text_branch_dropout",
     "model_modalities",

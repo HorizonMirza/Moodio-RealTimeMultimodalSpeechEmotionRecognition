@@ -1,4 +1,8 @@
-"""Fingerprint-guarded feature caching with reproducible augmentations."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Fingerprint-guarded feature caching with reproducible augmentations.
+"""
 
 from __future__ import annotations
 
@@ -74,6 +78,8 @@ def build_cache_manifest(
         "mfcc_frames",
         "wavlm_frames",
         "bert_seq_len",
+        "wavlm_dim",
+        "bert_dim",
         "seed",
         "deterministic",
         "train_augmentations_per_sample",

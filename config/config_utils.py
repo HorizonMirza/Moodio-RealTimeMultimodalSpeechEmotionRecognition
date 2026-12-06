@@ -1,4 +1,8 @@
-"""Load and normalize stage-specific training configurations."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Load and normalize stage-specific training configurations.
+"""
 
 from __future__ import annotations
 
@@ -64,9 +68,13 @@ def validate_config(config: Mapping[str, Any], *, stage: str) -> None:
     Check mandatory keys and label-map consistency only.
     """
     missing = sorted(_required_keys(stage).difference(config))
-    
+
     if missing:
         raise ValueError(f"Missing configuration keys: {', '.join(missing)}")
+
+    for key in ("wavlm_dim", "bert_dim"):
+        if int(config[key]) <= 0:
+            raise ValueError(f"{key} must be positive")
 
     if stage == "pretraining":
         _validate_label_map(config, "iemocap_label_map", "iemocap_id2label")

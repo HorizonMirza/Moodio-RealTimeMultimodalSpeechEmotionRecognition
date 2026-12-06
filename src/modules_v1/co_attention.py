@@ -1,4 +1,8 @@
-"""Three-level attention between WavLM and MFCC-centered sequences."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Three-level attention between WavLM and MFCC-centered sequences.
+"""
 
 from __future__ import annotations
 

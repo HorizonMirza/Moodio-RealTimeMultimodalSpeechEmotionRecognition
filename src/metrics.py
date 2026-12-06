@@ -1,4 +1,8 @@
-"""Transparent multiclass metrics used for selection and reporting."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Transparent multiclass metrics used for selection and reporting.
+"""
 
 from __future__ import annotations
 

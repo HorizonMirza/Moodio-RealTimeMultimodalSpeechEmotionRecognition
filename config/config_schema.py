@@ -1,4 +1,8 @@
-"""Mandatory keys for each stage configuration."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Mandatory keys for each stage configuration.
+"""
 
 COMMON_CONFIG_KEYS = {
     "experiment_name",
@@ -15,6 +19,8 @@ COMMON_CONFIG_KEYS = {
     "mfcc_frames",
     "wavlm_frames",
     "bert_seq_len",
+    "wavlm_dim",
+    "bert_dim",
     "cache_schema_version",
     "train_augmentations_per_sample",
     "epochs",

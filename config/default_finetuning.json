@@ -19,7 +19,9 @@
   "mfcc_frames": 512,
   "wavlm_frames": 256,
   "bert_seq_len": 64,
-  "cache_schema_version": 4,
+  "wavlm_dim": 768,
+  "bert_dim": 768,
+  "cache_schema_version": 5,
   "train_augmentations_per_sample": 1,
 
   "callcenter_label_map": {
