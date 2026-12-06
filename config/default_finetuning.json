@@ -1,0 +1,87 @@
+{
+  "experiment_name": "ser_default",
+  "seed": 42,
+  "device": "auto",
+  "output_dir": ".output",
+  "cache_dir": ".output/cache",
+
+  "pretraining_checkpoint": ".output/multimodal_ser_default/pretraining/pretraining_full_train_sessions_1-2-3-4_validation_session_5/training/best_ser.pth",
+  "source_num_classes": 4,
+  "callcenter_root": ".dataset/Customer Call Center Dataset + Analysis",
+  "callcenter_csv": ".dataset/Customer Call Center Dataset + Analysis/final_transcripts_enriched_v2.csv",
+
+  "target_sr": 16000,
+  "max_duration_sec": 6,
+  "librosa_hop_length": 160,
+  "n_mfcc": 40,
+  "n_mels": 128,
+  "mel_frames": 512,
+  "mfcc_frames": 512,
+  "wavlm_frames": 256,
+  "bert_seq_len": 64,
+  "cache_schema_version": 4,
+  "train_augmentations_per_sample": 1,
+
+  "callcenter_label_map": {
+    "angry": 0,
+    "happy": 1,
+    "neutral": 2,
+    "frustrated": 3,
+    "confused": 4
+  },
+  "callcenter_id2label": {
+    "0": "angry",
+    "1": "happy",
+    "2": "neutral",
+    "3": "frustrated",
+    "4": "confused"
+  },
+
+  "epochs": 40,
+  "lr": 0.00005,
+  "batch_size": 16,
+  "weight_decay": 0.0001,
+  "grad_clip": 1.0,
+  "lr_warmup_epochs": 0,
+  "min_lr_ratio": 0.01,
+  "early_stopping_patience": 8,
+  "dropout": 0.2,
+  "text_branch_dropout": 0.2,
+  "checkpoint_metric": "uar",
+  "deterministic": true,
+  "num_workers": 4,
+  "pin_memory": true,
+  "use_amp": true,
+  "balance_classes": true,
+
+  "model_modalities": {
+    "wavlm": true,
+    "mfcc": true,
+    "mel": true,
+    "text": true,
+    "stat": false
+  },
+  "bert_branches": {
+    "local_cnn": false,
+    "global_cls": true
+  },
+
+  "wavlm_checkpoint": "microsoft/wavlm-base",
+  "wavlm_revision": "main",
+  "bert_checkpoint": "distilbert-base-uncased",
+  "bert_revision": "main",
+  "whisper_checkpoint": "base",
+  "whisper_language": "en",
+  "whisper_beam_size": 5,
+
+  "callcenter_transcript_source": "whisper",
+  "inference_transcript_source": "whisper",
+  "callcenter_group_column": "speaker_id",
+  "callcenter_min_samples_per_class": 30,
+  "callcenter_min_groups_per_class": 10,
+  "callcenter_test_size": 0.2,
+  "callcenter_val_size": 0.2,
+
+  "ckpt_basename": "best_ser",
+  "ckpt_format": ".pth"
+}

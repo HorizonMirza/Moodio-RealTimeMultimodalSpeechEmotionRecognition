@@ -129,6 +129,7 @@ def _iemocap_session_roles(
 ) -> tuple[tuple[int, ...], int, int | None]:
     if mode not in {"benchmark", "full"}:
         raise ValueError(f"Unknown IEMOCAP pretraining mode: {mode!r}")
+    
     if len(session_order) != 5 or set(session_order) != {1, 2, 3, 4, 5}:
         raise ValueError("IEMOCAP session order must contain sessions 1 through 5")
 
@@ -169,9 +170,36 @@ def _split_iemocap_for_pretraining(
     )
 
 
+def _minimal_class_sample(
+    dataframe,
+    *,
+    class_ids: Sequence[int],
+    seed: int,
+    split_role: str,
+):
+    available = {int(label) for label in dataframe["label"].unique()}
+    required = {int(label) for label in class_ids}
+    missing = sorted(required.difference(available))
+
+    if missing:
+        raise ValueError(
+            f"Cannot build minimal {split_role} sample; missing classes: {missing}"
+        )
+
+    selected_indices = [
+        dataframe[dataframe["label"] == label]
+        .sample(n=1, random_state=seed + label)
+        .index[0]
+        for label in sorted(required)
+    ]
+    return dataframe.loc[selected_indices].reset_index(drop=True)
+
+
 def _run_pretraining(
     config: Mapping[str, Any],
     extractors: FrozenFeatureExtractors,
+    *,
+    test_mode: bool = False,
 ) -> Path:
     mode = str(config["mode"])
     session_order = tuple(int(session) for session in config["session_order"])
@@ -186,9 +214,33 @@ def _run_pretraining(
         session_order=session_order,
     )
 
+    if test_mode:
+        class_ids = tuple(int(label) for label in config["iemocap_id2label"])
+        seed = int(config["seed"])
+        train_frame = _minimal_class_sample(
+            train_frame,
+            class_ids=class_ids,
+            seed=seed,
+            split_role="training",
+        )
+        validation_frame = _minimal_class_sample(
+            validation_frame,
+            class_ids=class_ids,
+            seed=seed,
+            split_role="validation",
+        )
+        if _test_frame is not None:
+            _test_frame = _minimal_class_sample(
+                _test_frame,
+                class_ids=class_ids,
+                seed=seed,
+                split_role="test",
+            )
+
     train_session_tag = "-".join(str(session) for session in train_sessions)
+    mode_tag = f"{mode}_test" if test_mode else mode
     run_name = (
-        f"pretraining_{mode}"
+        f"pretraining_{mode_tag}"
         f"_train_sessions_{train_session_tag}"
         f"_validation_session_{validation_session}"
     )
@@ -329,6 +381,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         checkpoint_path = _run_pretraining(
             pretraining_config,
             pretraining_extractors,
+            test_mode=bool(configs["test_mode"]),
         )
 
     if finetuning_config is not None:

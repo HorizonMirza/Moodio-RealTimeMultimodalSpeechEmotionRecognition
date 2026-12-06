@@ -9,7 +9,7 @@ from typing import Any, Mapping
 import torch
 from torch import nn
 
-from config.conf_utils import DEFAULT_PRETRAINING_CONFIG_PATH, load_config
+from config.config_utils import DEFAULT_PRETRAINING_CONFIG_PATH, load_config
 from src.modules.co_attention import MultiLevelCoAttention
 from src.modules.mel_encoder import MelSpectrogramEncoder
 from src.modules.multiscale_cnn import MultiScaleCNN

@@ -154,7 +154,7 @@ class SERTrainer:
         )
         self.scaler = GradScaler(self.device.type, enabled=scaler_enabled)
 
-        self.monitor_metric = str(config.get("monitor_metric", "uar"))
+        self.monitor_metric = str(config.get("checkpoint_metric", "uar"))
         default_mode = "min" if self.monitor_metric == "loss" else "max"
         self.monitor_mode = str(config.get("monitor_mode", default_mode))
 
