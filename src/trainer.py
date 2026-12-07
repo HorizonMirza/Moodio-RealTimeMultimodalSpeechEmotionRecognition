@@ -25,6 +25,7 @@ from tqdm import tqdm
 
 from src.callbacks import EarlyStopping, TrainCheckpoint, TrainingCallback
 from src.metrics import compute_classification_metrics
+from src.objective import build_objective
 from src.utils import get_amp_dtype, print_parameter_summary, time_formatter
 
 
@@ -129,7 +130,7 @@ class SERTrainer:
                 self.device,
             )
 
-        self.criterion = nn.CrossEntropyLoss(weight=class_weights)
+        self.objective = build_objective(config, class_weights).to(self.device)
 
         trainable_parameters = [
             parameter
@@ -226,18 +227,7 @@ class SERTrainer:
         )
 
     def _prepare_batch(self, batch: Mapping[str, Any]) -> dict[str, Any]:
-        required = {
-            "mel_spec",
-            "mfcc_seq",
-            "wavlm",
-            "bert",
-            "stat",
-            "mel_mask",
-            "mfcc_mask",
-            "wavlm_mask",
-            "bert_mask",
-            "label",
-        }
+        required = self.objective.required_fields
         missing = required.difference(batch)
 
         if missing:
@@ -252,19 +242,6 @@ class SERTrainer:
             for name, value in batch.items()
         }
 
-    def _forward(self, batch: Mapping[str, Any]) -> torch.Tensor:
-        return self.model(
-            batch["mel_spec"],
-            batch["mfcc_seq"],
-            batch["wavlm"],
-            batch["bert"],
-            batch["stat"],
-            batch["mel_mask"],
-            batch["mfcc_mask"],
-            batch["wavlm_mask"],
-            batch["bert_mask"],
-        )
-
     def _run_epoch(
         self,
         loader,
@@ -273,9 +250,12 @@ class SERTrainer:
         description: str,
     ) -> dict[str, Any]:
         self.model.train(training)
+        self.objective.train(training)
 
         total_loss = 0.0
         total_samples = 0
+        
+        component_totals: dict[str, float] = {}
 
         all_predictions: list[int] = []
         all_labels: list[int] = []
@@ -297,8 +277,9 @@ class SERTrainer:
                     dtype=self.amp_dtype,
                     enabled=self.use_amp,
                 ):
-                    logits = self._forward(batch)
-                    loss = self.criterion(logits, labels)
+                    step = self.objective(self.model, batch)
+                    logits = step.logits
+                    loss = step.loss
 
                 if not torch.isfinite(loss):
                     raise FloatingPointError(f"Non-finite loss detected: {loss.item()}")
@@ -313,6 +294,11 @@ class SERTrainer:
                 batch_size = int(labels.shape[0])
                 total_loss += float(loss.detach().item()) * batch_size
                 total_samples += batch_size
+
+                for name, value in step.components.items():
+                    component_totals[name] = component_totals.get(name, 0.0) + (
+                        float(value.detach().item()) * batch_size
+                    )
 
                 predictions = logits.detach().argmax(dim=1)
 
@@ -329,7 +315,13 @@ class SERTrainer:
             all_predictions,
             range(self.num_classes),
         )
-        return {"loss": total_loss / total_samples, **metrics}
+
+        loss_metrics = {
+            name: value / total_samples
+            for name, value in component_totals.items()
+        }
+
+        return {"loss": total_loss / total_samples, **loss_metrics, **metrics}
 
     def _checkpoint_metadata(
         self,
@@ -344,6 +336,7 @@ class SERTrainer:
 
         return {
             "stage": "multimodal_ser_training",
+            "model_version": self.config["model_version"],
             "model_name": self.model_name,
             "epoch": epoch,
             "num_classes": self.num_classes,

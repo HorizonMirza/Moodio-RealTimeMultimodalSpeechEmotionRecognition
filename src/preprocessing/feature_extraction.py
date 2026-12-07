@@ -241,10 +241,27 @@ class FrozenFeatureExtractors:
         inputs.pop("attention_mask", None)
         inputs = {key: value.to(self.device) for key, value in inputs.items()}
 
-        with torch.no_grad():
-            output = self.wavlm_model(**inputs)
+        layer_indices = self.config.get("wavlm_layer_indices")
 
-        return output.last_hidden_state.squeeze(0).cpu().numpy()
+        with torch.no_grad():
+            output = self.wavlm_model(
+                **inputs,
+                output_hidden_states=layer_indices is not None,
+            )
+
+        if layer_indices is None:
+            return output.last_hidden_state.squeeze(0).cpu().numpy()
+
+        hidden_states = output.hidden_states
+
+        try:
+            selected = [hidden_states[int(index)].squeeze(0) for index in layer_indices]
+        except IndexError as error:
+            raise ValueError(
+                f"WavLM layer selection {layer_indices} exceeds checkpoint depth"
+            ) from error
+
+        return torch.stack(selected, dim=0).cpu().numpy()
 
     def bert_token_embeddings(self, text: str) -> tuple[np.ndarray, np.ndarray]:
         if not text or not text.strip():
@@ -299,8 +316,6 @@ def extract_sample(
     if augmentation_seed is not None:
         waveform = augment_audio(waveform, config, seed=augmentation_seed)
 
-    mfcc = extract_mfcc_features(waveform, config)
-    statistics = compute_stat_functionals(mfcc)
     wavlm = extractors.wavlm_hidden_states(waveform)
 
     if use_whisper_for_transcript or not transcript.strip():
@@ -310,19 +325,38 @@ def extract_sample(
             raise ValueError(f"Required transcript is missing for {wav_path}")
 
     bert, bert_attention_mask = extractors.bert_token_embeddings(transcript)
+
+    if config["model_version"] == "v2":
+        wavlm_length = min(wavlm.shape[1], int(config["wavlm_frames"]))
+        wavlm = pad_or_trim_2d(wavlm, config["wavlm_frames"], axis=1)
+
+        return {
+            "wavlm_hidden_states": wavlm.astype(np.float32),
+            "bert_tokens": bert.astype(np.float32),
+            "transcript": transcript,
+            "audio_num_samples": int(len(waveform)),
+            "wavlm_length": wavlm_length,
+            "bert_attention_mask": bert_attention_mask.astype(np.uint8),
+        }
+
+    mfcc = extract_mfcc_features(waveform, config)
+    statistics = compute_stat_functionals(mfcc)
+
     mel_length = min(mfcc["mel_db"].shape[1], int(config["mel_frames"]))
     mfcc_length = min(mfcc["mfcc_seq"].shape[1], int(config["mfcc_frames"]))
     wavlm_length = min(wavlm.shape[0], int(config["wavlm_frames"]))
-    mel_pad_value = float(np.nanmin(mfcc["mel_db"]))
 
+    mel_pad_value = float(np.nanmin(mfcc["mel_db"]))
     mel = pad_or_trim_2d(
         mfcc["mel_db"],
         config["mel_frames"],
         axis=1,
         pad_value=mel_pad_value,
     )
+
     mfcc_sequence = pad_or_trim_2d(mfcc["mfcc_seq"], config["mfcc_frames"], axis=1)
     wavlm = pad_or_trim_2d(wavlm.T, config["wavlm_frames"], axis=1).T
+
     statistics = np.nan_to_num(statistics, nan=0.0, posinf=0.0, neginf=0.0)
 
     return {

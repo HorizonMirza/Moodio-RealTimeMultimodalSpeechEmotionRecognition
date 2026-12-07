@@ -5,8 +5,10 @@ Configuration helpers for the speech-emotion research pipeline.
 """
 
 from .config_utils import (
-    DEFAULT_FINETUNING_CONFIG_PATH,
-    DEFAULT_PRETRAINING_CONFIG_PATH,
+    DEFAULT_V1_FINETUNING_CONFIG_PATH,
+    DEFAULT_V1_PRETRAINING_CONFIG_PATH,
+    DEFAULT_V2_FINETUNING_CONFIG_PATH,
+    DEFAULT_V2_PRETRAINING_CONFIG_PATH,
     PROJECT_ROOT,
     load_config,
     prepare_config,
@@ -14,8 +16,10 @@ from .config_utils import (
 )
 
 __all__ = [
-    "DEFAULT_FINETUNING_CONFIG_PATH",
-    "DEFAULT_PRETRAINING_CONFIG_PATH",
+    "DEFAULT_V1_FINETUNING_CONFIG_PATH",
+    "DEFAULT_V1_PRETRAINING_CONFIG_PATH",
+    "DEFAULT_V2_FINETUNING_CONFIG_PATH",
+    "DEFAULT_V2_PRETRAINING_CONFIG_PATH",
     "PROJECT_ROOT",
     "load_config",
     "prepare_config",

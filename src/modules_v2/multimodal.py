@@ -42,7 +42,7 @@ class ClassifierHead(nn.Module):
         return self.network(embedding)
 
 
-class ReliabilityAwareSERModel(nn.Module):
+class MultimodalSERModel(nn.Module):
     """
     Compact audio-text SER model over cached pretrained representations.
 

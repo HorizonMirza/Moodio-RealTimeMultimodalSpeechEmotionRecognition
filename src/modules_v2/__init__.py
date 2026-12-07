@@ -22,7 +22,7 @@ from src.modules_v2.combined_loss import (
     MultimodalSERObjective,
     SupervisedContrastiveLoss,
 )
-from src.modules_v2.multimodal import ClassifierHead, ReliabilityAwareSERModel
+from src.modules_v2.multimodal import ClassifierHead, MultimodalSERModel
 from src.modules_v2.output_schema import SERLossOutput, SERModelOutput
 from src.modules_v2.text_encoder import (
     GatedTokenAttention,
@@ -42,7 +42,7 @@ __all__ = [
     "MultiLevelAcousticEncoder",
     "MultiScaleTemporalBlock",
     "MultimodalSERObjective",
-    "ReliabilityAwareSERModel",
+    "MultimodalSERModel",
     "ReliabilityGate",
     "SERLossOutput",
     "SERModelOutput",

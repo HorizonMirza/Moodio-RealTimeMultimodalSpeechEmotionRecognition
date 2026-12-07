@@ -150,9 +150,13 @@ class MultiScaleTemporalBlock(nn.Module):
         temporal = self.branch_fusion(torch.cat(branches, dim=1)).transpose(1, 2)
         temporal = self.temporal_dropout(torch.nn.functional.gelu(temporal))
 
-        sequence = apply_sequence_mask(residual + temporal, mask)
         sequence = apply_sequence_mask(
-            sequence + self.ffn(self.ffn_norm(sequence)), mask
+            residual + temporal,
+            mask,
+        )
+        sequence = apply_sequence_mask(
+            sequence + self.ffn(self.ffn_norm(sequence)),
+            mask,
         )
 
         return sequence
@@ -197,11 +201,15 @@ class AttentiveStatisticsPooling(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         logits = self.attention(sequence).squeeze(-1)
         weights = masked_softmax(logits, mask, dim=1)
+
         mean = torch.sum(sequence * weights.unsqueeze(-1), dim=1)
         second_moment = torch.sum(sequence.square() * weights.unsqueeze(-1), dim=1)
+
         variance = (second_moment - mean.square()).clamp_min(self.variance_epsilon)
         standard_deviation = torch.sqrt(variance)
+
         embedding = self.projection(torch.cat((mean, standard_deviation), dim=-1))
+
         return embedding, weights
 
 

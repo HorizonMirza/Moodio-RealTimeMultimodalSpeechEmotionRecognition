@@ -1,79 +1,23 @@
 # Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
 
 """
-Mandatory keys for each stage configuration.
+Dispatch configuration requirements by stage and model generation.
 """
 
-COMMON_CONFIG_KEYS = {
-    "experiment_name",
-    "seed",
-    "device",
-    "output_dir",
-    "cache_dir",
-    "target_sr",
-    "max_duration_sec",
-    "librosa_hop_length",
-    "n_mfcc",
-    "n_mels",
-    "mel_frames",
-    "mfcc_frames",
-    "wavlm_frames",
-    "bert_seq_len",
-    "wavlm_dim",
-    "bert_dim",
-    "cache_schema_version",
-    "train_augmentations_per_sample",
-    "epochs",
-    "lr",
-    "batch_size",
-    "weight_decay",
-    "grad_clip",
-    "lr_warmup_epochs",
-    "min_lr_ratio",
-    "early_stopping_patience",
-    "dropout",
-    "text_branch_dropout",
-    "checkpoint_metric",
-    "deterministic",
-    "num_workers",
-    "pin_memory",
-    "use_amp",
-    "balance_classes",
-    "model_modalities",
-    "bert_branches",
-    "wavlm_checkpoint",
-    "wavlm_revision",
-    "bert_checkpoint",
-    "bert_revision",
-    "whisper_checkpoint",
-    "whisper_language",
-    "whisper_beam_size",
-    "ckpt_basename",
-    "ckpt_format",
-}
+from config.schema_common import COMMON_CONFIG_KEYS, STAGE_CONFIG_KEYS
+from config.schema_v1 import V1_CONFIG_KEYS
+from config.schema_v2 import V2_CONFIG_KEYS
 
-STAGE_CONFIG_KEYS = {
-    "pretraining": {
-        "iemocap_root",
-        "mode",
-        "session_order",
-        "iemocap_label_map",
-        "iemocap_keep",
-        "iemocap_id2label",
-    },
-    "finetuning": {
-        "pretraining_checkpoint",
-        "source_num_classes",
-        "callcenter_root",
-        "callcenter_csv",
-        "callcenter_label_map",
-        "callcenter_id2label",
-        "callcenter_transcript_source",
-        "inference_transcript_source",
-        "callcenter_group_column",
-        "callcenter_min_samples_per_class",
-        "callcenter_min_groups_per_class",
-        "callcenter_test_size",
-        "callcenter_val_size",
-    },
-}
+MODEL_CONFIG_KEYS = {"v1": V1_CONFIG_KEYS, "v2": V2_CONFIG_KEYS}
+
+
+def required_config_keys(model_version: str, stage: str) -> set[str]:
+    if model_version not in MODEL_CONFIG_KEYS:
+        raise ValueError(f"Unknown model_version: {model_version!r}")
+
+    if stage not in STAGE_CONFIG_KEYS:
+        raise ValueError(f"Unknown configuration stage: {stage!r}")
+
+    return (
+        COMMON_CONFIG_KEYS | STAGE_CONFIG_KEYS[stage] | MODEL_CONFIG_KEYS[model_version]
+    )

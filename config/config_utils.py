@@ -12,13 +12,15 @@ import json
 from pathlib import Path
 from typing import Any, Mapping
 
-from config.config_schema import COMMON_CONFIG_KEYS, STAGE_CONFIG_KEYS
+from config.config_schema import required_config_keys
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = Path(__file__).resolve().parent
 
-DEFAULT_PRETRAINING_CONFIG_PATH = CONFIG_DIR / "default_pretraining.json"
-DEFAULT_FINETUNING_CONFIG_PATH = CONFIG_DIR / "default_finetuning.json"
+DEFAULT_V1_PRETRAINING_CONFIG_PATH = CONFIG_DIR / "default_v1_pretraining.json"
+DEFAULT_V1_FINETUNING_CONFIG_PATH = CONFIG_DIR / "default_v1_finetuning.json"
+DEFAULT_V2_PRETRAINING_CONFIG_PATH = CONFIG_DIR / "default_v2_pretraining.json"
+DEFAULT_V2_FINETUNING_CONFIG_PATH = CONFIG_DIR / "default_v2_finetuning.json"
 
 PATH_KEYS = {
     "iemocap_root",
@@ -28,12 +30,6 @@ PATH_KEYS = {
     "output_dir",
     "cache_dir",
 }
-
-
-def _required_keys(stage: str) -> set[str]:
-    if stage not in STAGE_CONFIG_KEYS:
-        raise ValueError(f"Unknown configuration stage: {stage!r}")
-    return COMMON_CONFIG_KEYS | STAGE_CONFIG_KEYS[stage]
 
 
 def _normalise_id_maps(config: dict[str, Any]) -> None:
@@ -67,14 +63,24 @@ def validate_config(config: Mapping[str, Any], *, stage: str) -> None:
     """
     Check mandatory keys and label-map consistency only.
     """
-    missing = sorted(_required_keys(stage).difference(config))
+    model_version = str(config.get("model_version", ""))
+    missing = sorted(required_config_keys(model_version, stage).difference(config))
 
     if missing:
         raise ValueError(f"Missing configuration keys: {', '.join(missing)}")
 
-    for key in ("wavlm_dim", "bert_dim"):
-        if int(config[key]) <= 0:
-            raise ValueError(f"{key} must be positive")
+    if model_version == "v1":
+        if (
+            config["model_modalities"]["text"]
+            and sum(config["bert_branches"].values()) != 1
+        ):
+            raise ValueError("v1 text requires exactly one enabled BERT branch")
+    elif int(config["classes_per_batch"]) * int(config["samples_per_class"]) != int(
+        config["batch_size"]
+    ):
+        raise ValueError(
+            "v2 batch_size must equal classes_per_batch * samples_per_class"
+        )
 
     if stage == "pretraining":
         _validate_label_map(config, "iemocap_label_map", "iemocap_id2label")
@@ -111,9 +117,9 @@ def load_config(
     """
     if path is None:
         path = (
-            DEFAULT_PRETRAINING_CONFIG_PATH
+            DEFAULT_V1_PRETRAINING_CONFIG_PATH
             if stage == "pretraining"
-            else DEFAULT_FINETUNING_CONFIG_PATH
+            else DEFAULT_V1_FINETUNING_CONFIG_PATH
         )
 
     with Path(path).open("r", encoding="utf-8") as handle:

@@ -30,7 +30,12 @@ from .feature_extraction import (
     pad_or_trim_2d,
 )
 from .feature_cache import build_feature_cache
-from .ser_dataset import SERDataset, make_feature_loader
+from .ser_dataset import (
+    ClassBalancedBatchSampler,
+    V1SERDataset,
+    V2SERDataset,
+    make_feature_loader,
+)
 
 __all__ = [
     "PreparedAudio",
@@ -53,6 +58,8 @@ __all__ = [
     "extract_sample",
     "pad_or_trim_2d",
     "build_feature_cache",
-    "SERDataset",
+    "V1SERDataset",
+    "V2SERDataset",
+    "ClassBalancedBatchSampler",
     "make_feature_loader",
 ]

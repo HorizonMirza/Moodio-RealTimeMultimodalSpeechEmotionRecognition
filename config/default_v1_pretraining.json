@@ -1,0 +1,82 @@
+{
+  "model_version": "v1",
+  "experiment_name": "multimodal_ser_v1",
+  "seed": 42,
+  "device": "auto",
+  "output_dir": ".output",
+  "cache_dir": ".output/cache",
+
+  "iemocap_root": ".dataset/IEMOCAP",
+  "mode": "full",
+  "session_order": [1, 2, 3, 4, 5],
+
+  "target_sr": 16000,
+  "max_duration_sec": 6,
+  "librosa_hop_length": 160,
+  "n_mfcc": 40,
+  "n_mels": 80,
+  "mel_frames": 601,
+  "mfcc_frames": 601,
+  "wavlm_frames": 300,
+  "bert_seq_len": 64,
+  "wavlm_dim": 768,
+  "bert_dim": 768,
+  "cache_schema_version": 1,
+  "train_augmentations_per_sample": 1,
+
+  "iemocap_label_map": {
+    "ang": 0, 
+    "hap": 1, 
+    "sad": 2, 
+    "neu": 3
+  },
+  "iemocap_keep": ["ang", "hap", "sad", "neu", "exc"],
+  "iemocap_id2label": {
+    "0": "angry", 
+    "1": "happy", 
+    "2": "sad", 
+    "3": "neutral"
+  },
+
+  "epochs": 50,
+  "lr": 0.0003,
+  "batch_size": 8,
+  "weight_decay": 0.0001,
+  "grad_clip": 1.0,
+  "lr_warmup_epochs": 10,
+  "min_lr_ratio": 0.05,
+  "early_stopping_patience": 10,
+  "dropout": 0.25,
+  "text_branch_dropout": 0.25,
+  "checkpoint_metric": "uar",
+  "deterministic": true,
+  "num_workers": 0,
+  "pin_memory": false,
+  "use_amp": true,
+  "balance_classes": true,
+
+  "model_modalities": {
+    "wavlm": true, 
+    "mfcc": true, 
+    "mel": true, 
+    "text": true, 
+    "stat": false
+  },
+  "bert_branches": {
+    "local_cnn": false, 
+    "global_cls": true
+  },
+
+  "wavlm_checkpoint": "microsoft/wavlm-base",
+  "wavlm_revision": "main",
+
+  "bert_checkpoint": "distilbert-base-uncased",
+  "bert_revision": "main",
+
+  "whisper_checkpoint": "base",
+  "whisper_language": "en",
+  "whisper_beam_size": 5,
+  
+  "ckpt_basename": "best_multimodal_ser",
+  "ckpt_format": ".pth"
+}

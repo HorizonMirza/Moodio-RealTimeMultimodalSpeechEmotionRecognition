@@ -11,8 +11,8 @@ import json
 from typing import Any, Sequence
 
 from config.config_utils import (
-    DEFAULT_FINETUNING_CONFIG_PATH,
-    DEFAULT_PRETRAINING_CONFIG_PATH,
+    DEFAULT_V1_FINETUNING_CONFIG_PATH,
+    DEFAULT_V1_PRETRAINING_CONFIG_PATH,
     load_config,
     prepare_config,
 )
@@ -82,12 +82,12 @@ def build_parser(
     )
     parser.add_argument(
         "--pretraining-config",
-        default=str(DEFAULT_PRETRAINING_CONFIG_PATH),
+        default=str(DEFAULT_V1_PRETRAINING_CONFIG_PATH),
         help="IEMOCAP pretraining JSON configuration file.",
     )
     parser.add_argument(
         "--finetuning-config",
-        default=str(DEFAULT_FINETUNING_CONFIG_PATH),
+        default=str(DEFAULT_V1_FINETUNING_CONFIG_PATH),
         help="Call-center fine-tuning JSON configuration file.",
     )
     parser.add_argument(
@@ -120,11 +120,11 @@ def parse_config(argv: Sequence[str] | None = None) -> dict[str, Any] | None:
     config_parser.add_argument("--stage", default="all")
     config_parser.add_argument(
         "--pretraining-config",
-        default=str(DEFAULT_PRETRAINING_CONFIG_PATH),
+        default=str(DEFAULT_V1_PRETRAINING_CONFIG_PATH),
     )
     config_parser.add_argument(
         "--finetuning-config",
-        default=str(DEFAULT_FINETUNING_CONFIG_PATH),
+        default=str(DEFAULT_V1_FINETUNING_CONFIG_PATH),
     )
     known_args, _ = config_parser.parse_known_args(argv)
 

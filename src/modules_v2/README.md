@@ -1,12 +1,11 @@
 # Modules v2
 
-This package is deliberately independent of the repository trainer and JSON
-configuration. It contains only the proposed model components and objective so
-they can be audited before feature extraction or training integration changes.
+The neural modules remain independent of trainer and configuration code. The
+repository selects them through `model_version: "v2"` in a stage config.
 
 ## Default architecture
 
-`ReliabilityAwareSERModel` defaults to:
+`MultimodalSERModel` defaults to:
 
 1. A learned convex mixture of four cached WavLM hidden layers.
 2. A 768-to-128 acoustic projection.
@@ -37,16 +36,15 @@ The WavLM input may alternatively be a Python sequence containing four tensors
 of shape `[batch, audio_time, 768]`. Masks use `True` for valid positions. Every
 sample must contain at least one valid audio frame and text token.
 
-The current repository feature extractor caches only WavLM's final layer. It
-will need a later, separately audited change before this model can be connected
-to the training pipeline.
+The v2 feature profile caches the configured WavLM depths as
+`[layers, time, 768]`; the default v2 configs select layers 3, 6, 9, and 12.
 
 ## Basic use
 
 ```python
-from src.modules_v2 import MultimodalSERObjective, ReliabilityAwareSERModel
+from src.modules_v2 import MultimodalSERModel, MultimodalSERObjective
 
-model = ReliabilityAwareSERModel(
+model = MultimodalSERModel(
     num_classes=4,
     fusion_mode="interaction",
 )
@@ -82,8 +80,8 @@ label-smoothed CE(final logits)
 ```
 
 Auxiliary classification ignores a modality when it was removed by modality
-dropout. Supervised contrastive learning expects a future class-balanced batch
-sampler; data sampling is intentionally outside this model-only package.
+dropout. The v2 training loader forms class-balanced batches so each contrastive
+anchor has a same-class positive.
 
 ## Deliberate defaults
 

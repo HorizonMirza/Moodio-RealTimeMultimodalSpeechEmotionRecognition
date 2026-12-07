@@ -40,8 +40,10 @@ Final_Project_Speech/
 │   ├── args_parser.py
 │   ├── config_schema.py
 │   ├── config_utils.py
-│   ├── default_pretraining.json
-│   └── default_finetuning.json
+│   ├── default_v1_pretraining.json
+│   ├── default_v1_finetuning.json
+│   ├── default_v2_pretraining.json
+│   └── default_v2_finetuning.json
 ├── src/
 │   ├── data.py
 │   ├── preprocess.py
@@ -114,8 +116,8 @@ training configuration values remain unchanged:
 python main.py --stage pretraining --test
 ```
 
-Run call-center fine-tuning using the checkpoint configured in
-`default_finetuning.json`:
+Run call-center fine-tuning using the checkpoint configured in the selected
+fine-tuning JSON:
 
 ```bash
 python main.py --stage fine_tuning
@@ -135,7 +137,8 @@ python main.py --stage all \
 Use `--pretraining-config` or `--finetuning-config` to select another JSON
 file. Every JSON field also has a stage-prefixed CLI override, such as
 `--pretraining-epochs 20` or `--finetuning-lr 0.00001`. Results from a changed
-protocol must use a distinct experiment identity.
+protocol must use a distinct experiment identity. The JSON's `model_version`
+selects the model, feature contract, objective, and training adapter.
 
 Evaluation and result analysis are intentionally performed in Jupyter
 notebooks, not by this training entry point.

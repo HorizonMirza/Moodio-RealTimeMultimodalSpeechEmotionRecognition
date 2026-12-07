@@ -13,7 +13,11 @@ from typing import Any, Mapping, Sequence
 import torch
 
 from config.args_parser import parse_config
-from src.modules_v1 import MultimodalSERModel
+from src.model_factory import (
+    build_model,
+    replace_classifiers,
+    transfer_keys,
+)
 from src.preprocessing import (
     FrozenFeatureExtractors,
     build_callcenter_dataframe,
@@ -25,36 +29,24 @@ from src.preprocessing import (
 from src.trainer import SERTrainer
 from src.utils import configure_logging, prepare_runtime
 
-TRANSFER_CONFIG_KEYS = (
-    "target_sr",
-    "max_duration_sec",
-    "librosa_hop_length",
-    "n_mfcc",
-    "n_mels",
-    "mel_frames",
-    "mfcc_frames",
-    "wavlm_frames",
-    "bert_seq_len",
-    "wavlm_dim",
-    "bert_dim",
-    "dropout",
-    "text_branch_dropout",
-    "model_modalities",
-    "bert_branches",
-    "wavlm_checkpoint",
-    "wavlm_revision",
-    "bert_checkpoint",
-    "bert_revision",
-)
-
 
 def _validate_transfer_compatibility(
     pretraining_config: Mapping[str, Any],
     finetuning_config: Mapping[str, Any],
 ) -> None:
+    pretraining_version = str(pretraining_config["model_version"])
+    finetuning_version = str(finetuning_config["model_version"])
+
+    if pretraining_version != finetuning_version:
+        raise ValueError(
+            "Pretraining and fine-tuning model_version must match: "
+            f"{pretraining_version!r} != {finetuning_version!r}"
+        )
+
     mismatches = [
         key
-        for key in TRANSFER_CONFIG_KEYS
+        for key in transfer_keys(pretraining_version)
+        if key != "model_version"
         if pretraining_config.get(key) != finetuning_config.get(key)
     ]
     source_classes = len(pretraining_config["iemocap_id2label"])
@@ -89,20 +81,6 @@ def _prepare_runtime_config(
     return runtime_config
 
 
-def _build_model(
-    config: Mapping[str, Any],
-    *,
-    num_classes: int,
-) -> MultimodalSERModel:
-    stat_dim = (3 * int(config["n_mfcc"]) + 3) * 6
-    return MultimodalSERModel(
-        num_classes=num_classes,
-        config=config,
-        stat_dim=stat_dim,
-        dropout=float(config["dropout"]),
-    )
-
-
 def _build_loader(
     dataframe,
     *,
@@ -125,6 +103,7 @@ def _build_loader(
         features,
         int(config["batch_size"]),
         config,
+        split_role=split_role,
         shuffle=shuffle,
     )
 
@@ -135,7 +114,7 @@ def _iemocap_session_roles(
 ) -> tuple[tuple[int, ...], int, int | None]:
     if mode not in {"benchmark", "full"}:
         raise ValueError(f"Unknown IEMOCAP pretraining mode: {mode!r}")
-    
+
     if len(session_order) != 5 or set(session_order) != {1, 2, 3, 4, 5}:
         raise ValueError("IEMOCAP session order must contain sessions 1 through 5")
 
@@ -273,7 +252,7 @@ def _run_pretraining(
     )
 
     num_classes = len(config["iemocap_id2label"])
-    model = _build_model(config, num_classes=num_classes)
+    model = build_model(config, num_classes=num_classes)
 
     trainer = SERTrainer(
         model,
@@ -291,7 +270,7 @@ def _run_pretraining(
 def _load_pretrained_model(
     checkpoint_path: str | Path,
     config: Mapping[str, Any],
-) -> MultimodalSERModel:
+):
     path = Path(checkpoint_path)
 
     if not path.is_file():
@@ -304,12 +283,12 @@ def _load_pretrained_model(
     if isinstance(checkpoint_config, Mapping):
         _validate_transfer_compatibility(checkpoint_config, config)
 
-    model = _build_model(
+    model = build_model(
         config,
         num_classes=int(config["source_num_classes"]),
     )
     model.load_state_dict(state_dict, strict=True)
-    model.replace_output_layer(len(config["callcenter_id2label"]))
+    replace_classifiers(model, config, len(config["callcenter_id2label"]))
 
     return model
 

@@ -1,5 +1,6 @@
 {
-  "experiment_name": "multimodal_ser_default",
+  "model_version": "v2",
+  "experiment_name": "multimodal_ser_v2",
   "seed": 42,
   "device": "auto",
   "output_dir": ".output",
@@ -11,16 +12,11 @@
 
   "target_sr": 16000,
   "max_duration_sec": 6,
-  "librosa_hop_length": 160,
-  "n_mfcc": 40,
-  "n_mels": 80,
-  "mel_frames": 601,
-  "mfcc_frames": 601,
   "wavlm_frames": 300,
   "bert_seq_len": 64,
   "wavlm_dim": 768,
   "bert_dim": 768,
-  "cache_schema_version": 1,
+  "cache_schema_version": 2,
   "train_augmentations_per_sample": 1,
 
   "iemocap_label_map": {
@@ -29,13 +25,7 @@
     "sad": 2,
     "neu": 3
   },
-  "iemocap_keep": [
-    "ang",
-    "hap",
-    "sad",
-    "neu",
-    "exc"
-  ],
+  "iemocap_keep": ["ang", "hap", "sad", "neu", "exc"],
   "iemocap_id2label": {
     "0": "angry",
     "1": "happy",
@@ -51,26 +41,31 @@
   "lr_warmup_epochs": 10,
   "min_lr_ratio": 0.05,
   "early_stopping_patience": 10,
-  "dropout": 0.25,
-  "text_branch_dropout": 0.25,
+  "dropout": 0.2,
   "checkpoint_metric": "uar",
   "deterministic": true,
   "num_workers": 0,
   "pin_memory": false,
   "use_amp": true,
-  "balance_classes": true,
+  "balance_classes": false,
 
-  "model_modalities": {
-    "wavlm": true,
-    "mfcc": true,
-    "mel": true,
-    "text": true,
-    "stat": false
-  },
-  "bert_branches": {
-    "local_cnn": false,
-    "global_cls": true
-  },
+  "embed_dim": 192,
+  "wavlm_layer_indices": [3, 6, 9, 12],
+  "num_temporal_blocks": 2,
+  "temporal_kernel_sizes": [3, 7, 15],
+  "fusion_mode": "interaction",
+  "num_queries": 8,
+  "num_attention_heads": 4,
+  "audio_modality_dropout": 0.1,
+  "text_modality_dropout": 0.1,
+
+  "label_smoothing": 0.1,
+  "contrastive_weight": 0.1,
+  "auxiliary_weight": 0.2,
+  "contrastive_temperature": 0.07,
+
+  "classes_per_batch": 4,
+  "samples_per_class": 2,
 
   "wavlm_checkpoint": "microsoft/wavlm-base",
   "wavlm_revision": "main",

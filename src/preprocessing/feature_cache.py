@@ -68,14 +68,9 @@ def build_cache_manifest(
         source_digest.update(b"\n")
         source_count += 1
 
-    feature_config_keys = (
+    shared_keys = (
         "target_sr",
         "max_duration_sec",
-        "librosa_hop_length",
-        "n_mfcc",
-        "n_mels",
-        "mel_frames",
-        "mfcc_frames",
         "wavlm_frames",
         "bert_seq_len",
         "wavlm_dim",
@@ -91,6 +86,20 @@ def build_cache_manifest(
         "whisper_language",
         "whisper_beam_size",
     )
+
+    if config["model_version"] == "v1":
+        feature_config_keys = shared_keys + (
+            "librosa_hop_length",
+            "n_mfcc",
+            "n_mels",
+            "mel_frames",
+            "mfcc_frames",
+        )
+    else:
+        feature_config_keys = shared_keys + (
+            "model_version",
+            "wavlm_layer_indices",
+        )
 
     feature_inputs = {
         "split_role": split_role,
@@ -130,7 +139,12 @@ def build_feature_cache(
     if transcript_source not in {"provided", "whisper"}:
         raise ValueError("transcript_source must be provided or whisper")
 
-    cache_dir = Path(config["cache_dir"]) / cache_name
+    cache_root = Path(config["cache_dir"])
+
+    if config["model_version"] == "v2":
+        cache_root = cache_root / "v2"
+
+    cache_dir = cache_root / cache_name
     cache_path = cache_dir / "features.pkl"
     manifest_path = cache_dir / "manifest.json"
 

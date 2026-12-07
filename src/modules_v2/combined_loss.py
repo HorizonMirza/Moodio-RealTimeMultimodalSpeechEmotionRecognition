@@ -1,4 +1,8 @@
-"""Composite classification and representation objective for the v2 model."""
+# Copyright 2025-2026 Muhammad Nizwa, Nathan Valliant, Muhammad Mirza Wirya. All rights reserved.
+
+"""
+Composite classification and representation objective for the v2 model.
+"""
 
 from __future__ import annotations
 
@@ -7,11 +11,13 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from src.modules_v2.outputs import SERLossOutput, SERModelOutput
+from src.modules_v2.output_schema import SERLossOutput, SERModelOutput
 
 
 class SupervisedContrastiveLoss(nn.Module):
-    """Supervised contrastive loss for one embedding view per utterance."""
+    """
+    Supervised contrastive loss for one embedding view per utterance.
+    """
 
     def __init__(self, temperature: float = 0.07) -> None:
         super().__init__()
@@ -45,8 +51,10 @@ class SupervisedContrastiveLoss(nn.Module):
 
         identity = torch.eye(batch_size, dtype=torch.bool, device=embeddings.device)
         comparison_mask = ~identity
+
         positive_mask = targets[:, None].eq(targets[None, :]) & comparison_mask
         positive_count = positive_mask.sum(dim=1)
+
         valid_anchors = positive_count > 0
 
         if not valid_anchors.any():
@@ -56,19 +64,23 @@ class SupervisedContrastiveLoss(nn.Module):
             ~comparison_mask,
             torch.finfo(similarity.dtype).min,
         )
+
         log_probability = similarity - torch.logsumexp(
             denominator_logits,
             dim=1,
             keepdim=True,
         )
+
         positive_log_probability = torch.where(
             positive_mask,
             log_probability,
             torch.zeros_like(log_probability),
         ).sum(dim=1)
-        mean_positive_log_probability = positive_log_probability / positive_count.clamp_min(
-            1
+
+        mean_positive_log_probability = (
+            positive_log_probability / positive_count.clamp_min(1)
         )
+
         return -mean_positive_log_probability[valid_anchors].mean().to(embeddings.dtype)
 
 
@@ -76,14 +88,10 @@ class MultimodalSERObjective(nn.Module):
     """
     Label-smoothed classification plus contrastive and branch supervision.
 
-    The default objective is::
-
-        L = CE(final) + 0.10 * SupCon(fused)
-            + 0.20 * (CE(audio) + CE(text))
+    The default objective is: L = CE(final) + 0.10 * SupCon(fused) + 0.20 * (CE(audio) + CE(text))
 
     Auxiliary classification is computed only for modalities retained after
-    modality dropout. Class-balanced batch construction belongs to the future
-    data-loader integration and is intentionally not implemented here.
+    modality dropout. The v2 training loader supplies class-balanced batches.
     """
 
     def __init__(
@@ -110,6 +118,7 @@ class MultimodalSERObjective(nn.Module):
         self.contrastive_weight = float(contrastive_weight)
         self.auxiliary_weight = float(auxiliary_weight)
         self.register_buffer("class_weights", class_weights)
+
         self.contrastive = SupervisedContrastiveLoss(
             temperature=contrastive_temperature
         )
@@ -145,6 +154,7 @@ class MultimodalSERObjective(nn.Module):
             raise ValueError("targets must have shape [batch]")
 
         targets = targets.to(device=output.logits.device, dtype=torch.long)
+
         classification = self._classification_loss(output.logits, targets)
         supervised_contrastive = self.contrastive(
             output.fused_embedding,
