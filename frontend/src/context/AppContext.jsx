@@ -10,6 +10,7 @@ import { playButtonSound } from '../utils/soundEngine';
 import { GREEN_THEMES } from '../data/greenThemes';
 import { FONT_PRESETS } from '../data/styleDemos';
 import { COLOR_PALETTES } from '../data/colorPalettes';
+import { APP_WELCOME_MATCH_DEMOS } from '../data/appWelcomeMatchDemos';
 
 const AppContext = createContext(null);
 
@@ -36,6 +37,7 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState('dark'); // 'dark' | 'light'
   const [greenThemeId, setGreenThemeId] = useState(2); // Locked to #2 Electric Jade Luxe
   const [paletteId, setPaletteId] = useState(9); // Locked to #9 Neutral Carbon & Pure Off-White
+  const [appWelcomeMatchId, setAppWelcomeMatchId] = useState(2); // Locked to #2 Soft Welcome Match
   const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
   const [fontPresetId, setFontPresetId] = useState(10); // Locked to #10 DM Sans
   const [activeTransition, setActiveTransition] = useState(null);
@@ -149,15 +151,17 @@ export function AppProvider({ children }) {
     document.documentElement.style.setProperty('--m-font-ui', preset.family);
   }, [fontPresetId]);
 
-  // Sync locked Dual-Mode Palette #9 (Neutral Carbon & Pure Off-White) CSS variables
+  // Sync Welcome-Matched App Demo (Dark + Light) CSS variables
   useEffect(() => {
-    const pal = COLOR_PALETTES.find((p) => p.id === paletteId) || COLOR_PALETTES[8];
+    const pal =
+      APP_WELCOME_MATCH_DEMOS.find((p) => p.id === appWelcomeMatchId) ||
+      APP_WELCOME_MATCH_DEMOS[0];
     const modeVars = theme === 'dark' ? pal.dark : pal.light;
     const root = document.documentElement;
     root.style.setProperty('--p-canvas', modeVars.canvas);
     root.style.setProperty('--p-card', modeVars.card);
-    root.style.setProperty('--p-card-bg', modeVars.card);
-    root.style.setProperty('--p-card-shadow', 'none');
+    root.style.setProperty('--p-card-bg', modeVars.cardBg || modeVars.card);
+    root.style.setProperty('--p-card-shadow', modeVars.cardShadow || 'none');
     root.style.setProperty('--p-inner', modeVars.inner);
     root.style.setProperty('--p-border', modeVars.border);
     root.style.setProperty('--p-text', modeVars.text);
@@ -165,7 +169,7 @@ export function AppProvider({ children }) {
     root.style.setProperty('--p-accent', modeVars.accent);
     root.style.setProperty('--p-accent-soft', modeVars.accentSoft);
     root.style.setProperty('--p-accent-text', modeVars.accentText);
-  }, [paletteId, theme]);
+  }, [appWelcomeMatchId, paletteId, theme]);
 
   // Sync dark class on <html>
   useEffect(() => {
@@ -442,6 +446,8 @@ export function AppProvider({ children }) {
       setGreenThemeId,
       paletteId,
       setPaletteId,
+      appWelcomeMatchId,
+      setAppWelcomeMatchId,
       rimStyle,
       setRimStyle,
       fontPresetId,
@@ -485,6 +491,7 @@ export function AppProvider({ children }) {
       switchBodyClass,
       greenThemeId,
       paletteId,
+      appWelcomeMatchId,
       rimStyle,
       fontPresetId,
       activeTransition,

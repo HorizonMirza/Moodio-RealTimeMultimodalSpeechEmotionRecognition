@@ -7,7 +7,7 @@ import { RightPanelDemo } from '../components/right-panel/RightPanelDemo';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
- * Final Dashboard Layout: Fixed 100vh, Palette #9, Zero Divider Lines, Left Sidebar #10
+ * Final Dashboard Layout: Fixed 100vh, Soft Welcome Match (#2), Zero Divider Lines, Left Sidebar #10
  */
 export function DashboardPage() {
   const { activeModal } = useApp();
@@ -16,6 +16,7 @@ export function DashboardPage() {
     <div
       data-dash-theme="5"
       data-palette-root="true"
+      data-welcome-match="true"
       className="relative h-screen max-h-screen overflow-hidden flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary transition-colors duration-200"
     >
       <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
