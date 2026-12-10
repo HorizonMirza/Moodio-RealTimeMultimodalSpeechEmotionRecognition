@@ -9,14 +9,14 @@ import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 /**
  * Final Dashboard Layout:
  * - Fixed 100vh, Soft Welcome Match (#2), Zero Divider Lines
- * - Pixel-perfect top-row height sync: CURRENT EMOTION & EMOTION LABEL COUNTERS match USER WEBCAM height
- * - Locked #6 Split Header Bar Monitor video slots
+ * - Pixel-perfect top-row height sync: CURRENT EMOTION & EMOTION LABEL COUNTERS match USER slot height
+ * - Split Header Monitor style locked across Left Sidebar & Center Column
  */
 export function DashboardPage() {
   const { activeModal } = useApp();
   const rootRef = useRef(null);
 
-  // Sync CURRENT EMOTION & EMOTION LABEL COUNTERS exact height with USER WEBCAM
+  // Sync CURRENT EMOTION & EMOTION LABEL COUNTERS exact height with USER slot
   useEffect(() => {
     const rootEl = rootRef.current;
     if (!rootEl) return undefined;
@@ -53,17 +53,17 @@ export function DashboardPage() {
 
         {/* Clean 3-Column Fixed Grid (No border-t or divide-x lines between cards) */}
         <main className="flex-1 min-h-0 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
-          {/* Left Column (Split Header Video Slots + Fixed AUDIO CONFIGURATION + START MIC) */}
+          {/* Left Column (Split Header USER & CUSTOMER SERVICE + Fixed AUDIO CONFIGURATION + START MIC) */}
           <section className="lg:col-span-3 flex flex-col gap-3 min-h-0 overflow-hidden">
             <LiveStreamPanel />
           </section>
 
-          {/* Center Column (#8 Borderless Inner Flow) */}
+          {/* Center Column (#10 Split Header Monitor + 4-Emotion Color Bars + Newest-First Live Transcript) */}
           <section className="lg:col-span-5 flex flex-col gap-3 min-h-0 overflow-hidden">
             <CenterPanelDemo />
           </section>
 
-          {/* Right Column (#1 TopBar-Matched Borderless Cards) */}
+          {/* Right Column (4-Emotion Color-Coded Counters & Event Log Table) */}
           <section className="lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-hidden">
             <RightPanelDemo />
           </section>

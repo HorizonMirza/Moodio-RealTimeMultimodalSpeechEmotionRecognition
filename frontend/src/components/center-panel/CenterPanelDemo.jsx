@@ -1,69 +1,84 @@
 import React, { useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { EMOTION_KEYS } from '../../data/mockSession';
+import { getEmotionColor } from '../../data/emotionColors';
 
 /**
- * Final Center Column: #8 Borderless Inner Flow (Current Emotion + Live Transcript)
+ * Final Center Column: #10 Split Header Monitor (Matches Left Sidebar)
+ * - Larger, full-height 4-emotion probability bars (Happy=Blue, Sad=Yellow, Angry=Red, Neutral=Green)
+ * - Live Transcript with newest entry at the TOP and color-coded left stripe
  */
 export function CenterPanelDemo() {
-  const { t, currentEmotion, transcripts } = useApp();
+  const { t, theme, currentEmotion, transcripts } = useApp();
   const scrollRef = useRef(null);
+  const isDark = theme === 'dark';
 
   const hasEmotion = Boolean(currentEmotion.label);
-  const isAngry = currentEmotion.label === 'Angry';
   const dominantPct = hasEmotion ? Math.round(currentEmotion.confidence * 100) : 0;
   const dominantText = hasEmotion
     ? `${currentEmotion.label.toUpperCase()} — ${dominantPct}%`
     : `${t.center.standby} — 0%`;
+  const domColors = hasEmotion
+    ? getEmotionColor(currentEmotion.label, isDark)
+    : { color: isDark ? '#FFFFFF' : '#11161A', soft: 'var(--p-inner)', border: 'var(--p-border)' };
 
+  // Keep newest transcript visible at the top
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      scrollRef.current.scrollTop = 0;
     }
-  }, [transcripts]);
+  }, [transcripts.length]);
 
-  const topbarSurface =
+  const surface =
     'bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* Current Emotion — Exact synced height with User Webcam */}
+      {/* 1. CURRENT EMOTION — Split Header Monitor with Enlarged 4-Emotion Bars */}
       <div
-        className={`shrink-0 rounded-2xl p-4 ${topbarSurface} flex flex-col justify-between gap-2.5`}
+        className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
       >
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-black dark:text-white">
-              {t.center.currentEmotion}
-            </span>
-            <h2
-              className={`font-display text-headline-lg font-bold uppercase leading-tight mt-0.5 ${
-                isAngry ? 'text-light-alert dark:text-dark-alert' : 'text-black dark:text-white'
-              }`}
-            >
-              {dominantText}
-            </h2>
-          </div>
+        <div
+          className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+          style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+        >
+          <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+            {t.center.currentEmotion}
+          </span>
+          <span
+            className="font-mono text-[12px] font-bold uppercase tabular-nums"
+            style={{ color: domColors.color }}
+          >
+            {dominantText}
+          </span>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex-1 min-h-0 px-5 py-4 flex flex-col justify-between gap-2">
           {EMOTION_KEYS.map((em) => {
             const pct = currentEmotion.probabilities[em] ?? 0;
+            const ec = getEmotionColor(em, isDark);
             return (
-              <div key={em} className="flex items-center gap-3">
-                <span className="w-16 font-body text-body-sm text-light-text-muted dark:text-dark-text-muted">
-                  {em}
-                </span>
-                <div className="flex-1 h-2 rounded-full bg-light-track dark:bg-[#081F17] overflow-hidden">
+              <div key={em} className="flex items-center gap-4">
+                <div className="w-24 shrink-0 flex items-center gap-2">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: ec.color }}
+                  />
+                  <span className="font-body text-[14px] font-semibold text-black dark:text-white">
+                    {em}
+                  </span>
+                </div>
+                <div className="flex-1 h-3.5 rounded-full bg-light-track dark:bg-white/10 overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${
-                      em === 'Angry' ? 'bg-light-alert dark:bg-dark-alert' : 'bg-mint-flat'
-                    }`}
-                    style={{ width: `${pct}%` }}
+                    className="h-full rounded-full transition-all duration-500 ease-out"
+                    style={{ width: `${pct}%`, backgroundColor: ec.color }}
                   />
                 </div>
-                <span className="w-9 text-right font-mono text-[11px] text-light-text-mint dark:text-dark-text-mint tabular-nums">
+                <span
+                  className="w-12 text-right font-mono text-[14px] font-bold tabular-nums shrink-0"
+                  style={{ color: ec.color }}
+                >
                   {pct}%
                 </span>
               </div>
@@ -72,64 +87,69 @@ export function CenterPanelDemo() {
         </div>
       </div>
 
-      {/* Live Transcript (Expanded, Borderless Inner Flow) */}
+      {/* 2. LIVE TRANSCRIPT — Split Header Monitor (Newest on Top) */}
       <div
-        className={`flex-1 min-h-0 rounded-2xl p-4 ${topbarSurface} flex flex-col gap-2.5 overflow-hidden`}
+        className={`flex-1 min-h-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px' }}
       >
-        <div className="flex items-center justify-between shrink-0">
-          <span className="font-mono text-[11px] uppercase tracking-[0.16em] font-semibold text-black dark:text-white">
+        <div
+          className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+          style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+        >
+          <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
             {t.center.liveTranscript}
           </span>
         </div>
 
-        {transcripts.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 px-6">
-            <span className="material-symbols-outlined text-headline-md text-light-text-mint dark:text-mint-flat">
-              graphic_eq
-            </span>
-            <p className="font-body text-body-sm text-light-text-muted dark:text-dark-text-muted max-w-sm">
-              {t.center.emptyLiveTranscript}
-            </p>
-          </div>
-        ) : (
-          <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2">
-            {transcripts.map((entry, idx) => {
-              const isLatest = idx === transcripts.length - 1;
-              const isEntryAngry = entry.emotion === 'Angry';
-              return (
-                <div
-                  key={entry.id}
-                  className={`px-3.5 py-2.5 rounded-xl border transition-colors ${
-                    isLatest
-                      ? isEntryAngry
-                        ? 'border-dark-alert/60 bg-dark-alert/10'
-                        : 'border-mint-flat/50 bg-light-elevated dark:bg-[#051C14]'
-                      : 'border-light-hairline dark:border-mint-flat/15 bg-light-canvas/60 dark:bg-[#020A07]/70'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="font-mono text-[11px] text-light-text-muted dark:text-dark-text-muted tabular-nums">
-                      [{entry.timestamp}] {entry.speaker}
-                    </span>
-                    <span
-                      className={`font-mono text-[10px] px-2 py-0.5 rounded-full uppercase ${
-                        isEntryAngry
-                          ? 'bg-dark-alert/20 text-dark-alert'
-                          : 'bg-mint-flat/15 text-light-text-mint dark:text-mint-flat'
-                      }`}
-                    >
-                      {entry.emotion} • {Math.round(entry.confidence * 100)}%
-                    </span>
+        <div className="flex-1 min-h-0 p-3.5 flex flex-col overflow-hidden">
+          {transcripts.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 px-6">
+              <span className="material-symbols-outlined text-headline-md text-light-text-mint dark:text-mint-flat">
+                graphic_eq
+              </span>
+              <p className="font-body text-body-sm text-light-text-muted dark:text-dark-text-muted max-w-sm">
+                {t.center.emptyLiveTranscript}
+              </p>
+            </div>
+          ) : (
+            <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2">
+              {transcripts.map((entry, idx) => {
+                const isLatest = idx === 0;
+                const ec = getEmotionColor(entry.emotion, isDark);
+                return (
+                  <div
+                    key={entry.id}
+                    className="px-3.5 py-2.5 rounded-xl border transition-colors"
+                    style={{
+                      backgroundColor: isLatest ? ec.soft : 'var(--p-inner)',
+                      borderColor: isLatest ? ec.border : 'var(--p-border)',
+                      borderLeftWidth: '3px',
+                      borderLeftColor: ec.color,
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <span className="font-mono text-[11px] text-light-text-muted dark:text-dark-text-muted tabular-nums">
+                        [{entry.timestamp}] {entry.speaker}
+                      </span>
+                      <span
+                        className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"
+                        style={{
+                          backgroundColor: ec.soft,
+                          color: ec.color,
+                        }}
+                      >
+                        {entry.emotion} • {Math.round(entry.confidence * 100)}%
+                      </span>
+                    </div>
+                    <p className="font-body text-body-sm text-light-text-primary dark:text-dark-text-primary">
+                      {entry.text}
+                    </p>
                   </div>
-                  <p className="font-body text-body-sm text-light-text-primary dark:text-dark-text-primary">
-                    {entry.text}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

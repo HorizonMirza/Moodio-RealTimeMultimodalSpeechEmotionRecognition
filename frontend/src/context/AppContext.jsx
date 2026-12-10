@@ -245,7 +245,6 @@ export function AppProvider({ children }) {
       });
 
       setTranscripts((prev) => [
-        ...prev,
         {
           id: entryId,
           timestamp,
@@ -254,6 +253,7 @@ export function AppProvider({ children }) {
           confidence: item.confidence,
           text: item.text,
         },
+        ...prev,
       ]);
 
       if (item.confidence >= settings.confidenceThreshold) {
@@ -389,7 +389,6 @@ export function AppProvider({ children }) {
 
       const segId = `offline-${step}-${Date.now()}`;
       setTranscripts((prev) => [
-        ...prev,
         {
           id: segId,
           timestamp: seg.time,
@@ -398,6 +397,7 @@ export function AppProvider({ children }) {
           confidence: seg.confidence,
           text: seg.text,
         },
+        ...prev,
       ]);
 
       if (seg.confidence >= settings.confidenceThreshold) {

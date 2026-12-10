@@ -1,20 +1,23 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { exportEventLogsToCsv } from '../../utils/exportCsv';
+import { getEmotionColor } from '../../data/emotionColors';
 
 /**
- * Final Right Column: #1 TopBar-Matched Borderless Cards (Counters + Event Log Table)
+ * Final Right Column: #1 TopBar-Matched Cards with 4-Emotion Color System
+ * (Happy = Blue, Sad = Yellow, Angry = Red, Neutral = Green)
  */
 export function RightPanelDemo() {
-  const { t, counters, currentEmotion, eventLogs } = useApp();
+  const { t, theme, counters, currentEmotion, eventLogs } = useApp();
+  const isDark = theme === 'dark';
 
   const hasLogs = eventLogs.length > 0;
 
   const items = [
-    { key: 'Happy', label: 'HAPPY', count: counters.Happy, isAlert: false },
-    { key: 'Sad', label: 'SAD', count: counters.Sad, isAlert: false },
-    { key: 'Angry', label: 'ANGRY', count: counters.Angry, isAlert: true },
-    { key: 'Neutral', label: 'NEUTRAL', count: counters.Neutral, isAlert: false },
+    { key: 'Happy', label: 'HAPPY', count: counters.Happy },
+    { key: 'Sad', label: 'SAD', count: counters.Sad },
+    { key: 'Angry', label: 'ANGRY', count: counters.Angry },
+    { key: 'Neutral', label: 'NEUTRAL', count: counters.Neutral },
   ];
 
   const surface =
@@ -36,28 +39,30 @@ export function RightPanelDemo() {
         <div className="grid grid-cols-2 gap-2">
           {items.map((item) => {
             const isDom = currentEmotion.label === item.key && item.count > 0;
+            const ec = getEmotionColor(item.key, isDark);
             return (
               <div
                 key={item.key}
-                className={`p-3 rounded-xl border flex flex-col gap-1 transition-colors ${
-                  isDom
-                    ? item.isAlert
-                      ? 'border-dark-alert bg-dark-alert/10'
-                      : 'border-mint-flat/60 bg-light-elevated dark:bg-[#051F16]'
-                    : 'border-light-hairline dark:border-mint-flat/20 bg-light-canvas/60 dark:bg-[#020A07]/70'
-                }`}
+                className="p-3 rounded-xl border flex flex-col gap-1 transition-colors"
+                style={{
+                  backgroundColor: isDom ? ec.soft : 'var(--p-inner)',
+                  borderColor: isDom ? ec.border : 'var(--p-border)',
+                }}
               >
-                <span className="font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted uppercase">
-                  {item.label} COUNT
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: ec.color }}
+                  />
+                  <span className="font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted uppercase">
+                    {item.label} COUNT
+                  </span>
+                </div>
                 <span
-                  className={`font-mono text-[24px] font-bold tabular-nums leading-none ${
-                    item.count === 0
-                      ? 'text-light-text-muted dark:text-dark-text-muted'
-                      : item.isAlert
-                        ? 'text-light-alert dark:text-dark-alert'
-                        : 'text-black dark:text-white'
-                  }`}
+                  className="font-mono text-[24px] font-bold tabular-nums leading-none"
+                  style={{
+                    color: item.count === 0 ? 'var(--p-muted)' : ec.color,
+                  }}
                 >
                   {String(item.count).padStart(2, '0')}
                 </span>
@@ -128,11 +133,11 @@ export function RightPanelDemo() {
                 </tr>
               ) : (
                 eventLogs.map((row, idx) => {
-                  const isAngry = row.emotion === 'Angry';
+                  const ec = getEmotionColor(row.emotion, isDark);
                   return (
                     <tr
                       key={row.id}
-                      className={idx === 0 ? 'bg-light-elevated/60 dark:bg-[#051C14]/70' : ''}
+                      style={idx === 0 ? { backgroundColor: ec.soft } : undefined}
                     >
                       <td className="py-2 pr-2 font-mono text-[11px] text-light-text-muted dark:text-dark-text-muted tabular-nums whitespace-nowrap">
                         {row.timestamp}
@@ -142,18 +147,16 @@ export function RightPanelDemo() {
                       </td>
                       <td className="py-2 px-1.5 whitespace-nowrap">
                         <span
-                          className={`font-mono text-[10px] px-2 py-0.5 rounded-full uppercase ${
-                            isAngry
-                              ? 'bg-dark-alert/20 text-light-alert dark:text-dark-alert'
-                              : row.emotion === 'Happy'
-                                ? 'bg-mint-flat/15 text-light-text-mint dark:text-mint-flat'
-                                : 'bg-light-canvas dark:bg-[#071913] text-light-text-muted dark:text-dark-text-muted'
-                          }`}
+                          className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"
+                          style={{ backgroundColor: ec.soft, color: ec.color }}
                         >
                           {row.emotion}
                         </span>
                       </td>
-                      <td className="py-2 px-1.5 font-mono text-[11px] text-light-text-mint dark:text-dark-text-mint tabular-nums whitespace-nowrap">
+                      <td
+                        className="py-2 px-1.5 font-mono text-[11px] font-semibold tabular-nums whitespace-nowrap"
+                        style={{ color: ec.color }}
+                      >
                         {Math.round(row.confidence * 100)}%
                       </td>
                       <td className="py-2 pl-1.5 max-w-[140px]">

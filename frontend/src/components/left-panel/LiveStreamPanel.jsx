@@ -5,8 +5,8 @@ const WINDOW_OPTIONS = ['0.5s', '1.0s', '2.0s'];
 
 /**
  * Final Left Sidebar:
- * - Equal-height User Webcam & CS Agent Dummy Video Slot (50/50) with locked #6 Split Header Bar Monitor design
- * - Live browser webcam + temporary CS Agent visual shown ONLY when START MIC is active
+ * - Equal-height USER & CUSTOMER SERVICE Split Header Bar Monitor slots (50/50)
+ * - Same exact header structure before AND after pressing START MIC (no CAM 01 / AGENT 02)
  * - Fixed AUDIO CONFIGURATION (0.5s / 1.0s / 2.0s)
  * - START MIC / STOP MIC button with hover sheen & lift effect
  */
@@ -79,56 +79,37 @@ export function LiveStreamPanel() {
   const surface =
     'bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35';
 
-  const renderSplitHeaderStandby = ({ icon, label, channelTag, isAlert }) => (
-    <div className="w-full h-full flex flex-col">
-      <div
-        className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
-        style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
-      >
-        <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
-          {label}
-        </span>
-        <span className="font-mono text-[9px] uppercase" style={{ color: 'var(--p-accent)' }}>
-          {channelTag}
-        </span>
-      </div>
-      <div className="flex-1 flex items-center justify-center">
-        <span
-          className={`material-symbols-outlined text-[30px] ${
-            isAlert
-              ? 'text-light-alert dark:text-dark-alert'
-              : 'text-light-text-mint dark:text-mint-flat'
-          }`}
-          aria-hidden="true"
-        >
-          {icon}
-        </span>
-      </div>
-    </div>
-  );
-
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* 1. User Webcam Slot — Equal height with CS Agent & Top Row; live camera when START MIC is active */}
+      {/* 1. USER Slot — Same Split Header Bar in both Standby & Live */}
       <div
         data-video-slot="user-webcam"
         className={`relative flex-1 min-h-0 rounded-2xl ${surface} ${
           isAngry ? 'border-light-alert dark:border-dark-alert' : isRecording ? 'border-mint-flat' : ''
-        } flex flex-col items-center justify-center text-center transition-colors overflow-hidden`}
+        } flex flex-col transition-colors overflow-hidden`}
         style={{ borderRadius: '10px' }}
       >
-        {isRecording ? (
-          camError ? (
-            <div className="flex flex-col items-center justify-center gap-1.5 p-3">
-              <span className="material-symbols-outlined text-headline-md text-light-text-mint dark:text-mint-flat">
-                videocam_off
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-black dark:text-white">
-                CAMERA UNAVAILABLE • AUDIO ONLY
-              </span>
-            </div>
-          ) : (
-            <>
+        <div
+          className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+          style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+        >
+          <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+            {t.left.userWebcam}
+          </span>
+        </div>
+
+        <div className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden">
+          {isRecording ? (
+            camError ? (
+              <div className="flex flex-col items-center justify-center gap-1.5 p-3 text-center">
+                <span className="material-symbols-outlined text-headline-md text-light-text-mint dark:text-mint-flat">
+                  videocam_off
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-black dark:text-white">
+                  CAMERA UNAVAILABLE
+                </span>
+              </div>
+            ) : (
               <video
                 ref={videoRef}
                 autoPlay
@@ -136,50 +117,51 @@ export function LiveStreamPanel() {
                 muted
                 className="w-full h-full object-cover scale-x-[-1]"
               />
-              <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm border border-mint-flat/40 font-mono text-[9px] font-bold uppercase tracking-wider text-white">
-                <span className="w-1.5 h-1.5 rounded-full bg-mint-flat animate-pulse" />
-                USER WEBCAM • LIVE
-              </span>
-            </>
-          )
-        ) : (
-          renderSplitHeaderStandby({
-            icon: 'videocam',
-            label: t.left.userWebcam,
-            channelTag: 'CAM 01',
-            isAlert: isAngry,
-          })
-        )}
+            )
+          ) : (
+            <span
+              className="material-symbols-outlined text-[30px] text-light-text-mint dark:text-mint-flat"
+              aria-hidden="true"
+            >
+              videocam
+            </span>
+          )}
+        </div>
       </div>
 
-      {/* 2. CS Agent Dummy Video Slot — Equal height; shows temporary CS Agent image ONLY when START MIC is active */}
+      {/* 2. CUSTOMER SERVICE Slot — Same Split Header Bar in both Standby & Live */}
       <div
         data-video-slot="cs-agent-dummy"
         className={`relative flex-1 min-h-0 rounded-2xl ${surface} ${
           isRecording ? 'border-mint-flat' : ''
-        } flex flex-col items-center justify-center text-center transition-colors overflow-hidden`}
+        } flex flex-col transition-colors overflow-hidden`}
         style={{ borderRadius: '10px' }}
       >
-        {isRecording ? (
-          <>
+        <div
+          className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+          style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+        >
+          <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+            {t.left.csAgent}
+          </span>
+        </div>
+
+        <div className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden">
+          {isRecording ? (
             <img
               src="/cs-agent-dummy.svg"
-              alt="CS Agent Dummy Video Feed"
+              alt="Customer Service Agent Feed"
               className="w-full h-full object-cover"
             />
-            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm border border-mint-flat/40 font-mono text-[9px] font-bold uppercase tracking-wider text-white">
-              <span className="w-1.5 h-1.5 rounded-full bg-mint-flat animate-pulse" />
-              CS AGENT • CONNECTED
+          ) : (
+            <span
+              className="material-symbols-outlined text-[30px] text-light-text-mint dark:text-mint-flat"
+              aria-hidden="true"
+            >
+              support_agent
             </span>
-          </>
-        ) : (
-          renderSplitHeaderStandby({
-            icon: 'support_agent',
-            label: t.left.csAgent,
-            channelTag: 'AGENT 02',
-            isAlert: false,
-          })
-        )}
+          )}
+        </div>
       </div>
 
       {/* 3. Fixed AUDIO CONFIGURATION Card (0.5s / 1.0s / 2.0s) */}
