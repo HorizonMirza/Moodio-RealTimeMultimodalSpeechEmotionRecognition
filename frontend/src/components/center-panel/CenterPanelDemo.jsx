@@ -1,36 +1,20 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { EMOTION_KEYS } from '../../data/mockSession';
 
-const BASE_BARS = [
-  24, 48, 76, 54, 88, 62, 40, 72, 92, 58, 36, 68, 84, 46, 30, 64, 78, 50, 26, 44,
-];
-
 /**
- * Final Center Column: #8 Borderless Inner Flow (matched to TopBar palette & zero glow)
+ * Final Center Column: #8 Borderless Inner Flow (Current Emotion + Live Transcript)
  */
 export function CenterPanelDemo() {
-  const { t, liveStatus, currentEmotion, transcripts, isMuted } = useApp();
-  const [bars, setBars] = useState(BASE_BARS);
+  const { t, currentEmotion, transcripts } = useApp();
   const scrollRef = useRef(null);
 
-  const isLive = liveStatus === 'recording' && !isMuted;
   const hasEmotion = Boolean(currentEmotion.label);
   const isAngry = currentEmotion.label === 'Angry';
   const dominantPct = hasEmotion ? Math.round(currentEmotion.confidence * 100) : 0;
   const dominantText = hasEmotion
     ? `${currentEmotion.label.toUpperCase()} — ${dominantPct}%`
     : `${t.center.standby} — 0%`;
-
-  useEffect(() => {
-    if (!isLive) return undefined;
-    const id = setInterval(() => {
-      setBars((prev) =>
-        prev.map(() => Math.max(18, Math.min(92, Math.round(20 + Math.random() * 70))))
-      );
-    }, 180);
-    return () => clearInterval(id);
-  }, [isLive]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -88,34 +72,7 @@ export function CenterPanelDemo() {
         </div>
       </div>
 
-      {/* Live Audio Waveform (Borderless inner flow) */}
-      <div className={`shrink-0 rounded-2xl px-4 py-3 ${topbarSurface} flex flex-col gap-2`}>
-        <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-light-text-muted dark:text-dark-text-muted">
-            {t.center.liveWaveform}
-          </span>
-          <span className="font-mono text-[10px] text-light-text-mint dark:text-mint-flat">
-            {isLive ? t.center.activeSignal : t.center.idleSignal}
-          </span>
-        </div>
-        <div className="h-11 px-1 flex items-center justify-between gap-1">
-          {isLive ? (
-            bars.map((h, i) => (
-              <div
-                key={i}
-                className={`w-1.5 rounded-full transition-all duration-150 ${
-                  isAngry ? 'bg-light-alert dark:bg-dark-alert' : 'bg-mint-flat'
-                }`}
-                style={{ height: `${h}%` }}
-              />
-            ))
-          ) : (
-            <div className="w-full h-px bg-light-hairline dark:bg-mint-flat/20" />
-          )}
-        </div>
-      </div>
-
-      {/* Live Transcript (Borderless inner flow) */}
+      {/* Live Transcript (Expanded, Borderless Inner Flow) */}
       <div className={`flex-1 min-h-0 rounded-2xl p-4 ${topbarSurface} flex flex-col gap-2.5 overflow-hidden`}>
         <div className="flex items-center justify-between shrink-0">
           <span className="font-mono text-[11px] uppercase tracking-[0.16em] font-semibold text-black dark:text-white">
