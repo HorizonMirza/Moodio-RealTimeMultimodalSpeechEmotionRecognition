@@ -14,7 +14,7 @@ export function EmotionCountersCard() {
   ];
 
   return (
-    <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-gutter-lg flex flex-col gap-gutter-md">
+    <article className="shrink-0 bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-3.5 flex flex-col gap-2.5">
       <header className="flex items-center justify-between border-b border-light-hairline dark:border-dark-hairline pb-gutter-sm">
         <span className="font-label text-label-lg text-light-text-primary dark:text-dark-text-primary uppercase tracking-wider">
           {t.right.emotionCounters}

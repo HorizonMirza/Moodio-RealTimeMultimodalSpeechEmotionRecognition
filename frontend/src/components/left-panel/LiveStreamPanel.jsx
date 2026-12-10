@@ -20,7 +20,7 @@ export function LiveStreamPanel() {
   const isAngry = isRecording && currentEmotion.label === 'Angry';
 
   return (
-    <div role="tabpanel" className="flex flex-col gap-gutter-md flex-1">
+    <div role="tabpanel" className="flex flex-col gap-2.5 flex-1 min-h-0">
       <VideoSlotCard
         slotId="user-webcam"
         title={t.left.userWebcam}
@@ -41,7 +41,7 @@ export function LiveStreamPanel() {
       />
 
       {/* Inline Audio & Model Controls — Always visible above Start Mic button */}
-      <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-[#19201E] p-gutter-md flex flex-col gap-3">
+      <article className="shrink-0 bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-[#19201E] p-2.5 flex flex-col gap-2">
           {/* Audio Input Device */}
           <div className="flex flex-col gap-1.5">
             <label
@@ -131,12 +131,12 @@ export function LiveStreamPanel() {
           </div>
         </article>
 
-      <div className="mt-auto flex flex-col gap-gutter-xs">
+      <div className="shrink-0 flex flex-col gap-1">
         {isRecording ? (
           <button
             type="button"
             onClick={stopLiveRecording}
-            className="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-alert dark:bg-dark-alert text-light-on-alert dark:text-dark-on-alert px-gutter-lg py-gutter-md rounded border border-light-alert dark:border-dark-alert cursor-pointer transition-colors duration-state-change"
+            className="w-full inline-flex items-center justify-center gap-gutter-sm bg-light-alert dark:bg-dark-alert text-light-on-alert dark:text-dark-on-alert px-4 py-2.5 rounded border border-light-alert dark:border-dark-alert cursor-pointer transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
               stop_circle
@@ -149,7 +149,7 @@ export function LiveStreamPanel() {
           <button
             type="button"
             onClick={startLiveRecording}
-            className="w-full inline-flex items-center justify-center gap-gutter-sm bg-mint-flat text-on-mint-flat px-gutter-lg py-gutter-md rounded border border-mint-flat cursor-pointer transition-colors duration-state-change"
+            className="w-full inline-flex items-center justify-center gap-gutter-sm bg-mint-flat text-on-mint-flat px-4 py-2.5 rounded border border-mint-flat cursor-pointer transition-colors duration-state-change"
           >
             <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
               mic

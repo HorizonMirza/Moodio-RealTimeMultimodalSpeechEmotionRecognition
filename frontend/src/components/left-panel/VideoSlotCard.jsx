@@ -1,8 +1,8 @@
 import React from 'react';
 
 /**
- * Clean 16:9 empty video slot placeholder ready to bind to a <video> stream
- * (User Webcam MediaStream or CS Agent Dummy Video) in the integration phase.
+ * Clean flexible video slot placeholder that scales cleanly inside fixed 100vh
+ * without overflowing, ready to bind to a <video> stream.
  */
 export function VideoSlotCard({
   title,
@@ -27,21 +27,21 @@ export function VideoSlotCard({
   return (
     <article
       data-video-slot={slotId}
-      className={`bg-light-surface dark:bg-dark-surface border ${outerBorder} rounded p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change`}
+      className={`flex-1 min-h-0 bg-light-surface dark:bg-dark-surface border ${outerBorder} rounded p-2.5 flex flex-col gap-1.5 transition-colors duration-state-change`}
     >
-      <div className="flex items-center justify-between gap-gutter-xs">
-        <span className="font-label text-label-sm text-light-text-primary dark:text-dark-text-primary uppercase">
+      <div className="flex items-center justify-between gap-gutter-xs shrink-0">
+        <span className="font-label text-[11px] text-light-text-primary dark:text-dark-text-primary uppercase tracking-wider truncate">
           {title}
         </span>
       </div>
 
-      {/* Empty 16:9 slot container — mount <video> element here when integrating */}
-      <div className="aspect-video w-full bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm flex flex-col items-center justify-center gap-gutter-sm px-gutter-md text-center">
-        <span className={`material-symbols-outlined text-headline-lg ${iconColor}`} aria-hidden="true">
+      {/* Flexible slot container — mount <video> element here when integrating */}
+      <div className="flex-1 min-h-0 w-full bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm flex flex-col items-center justify-center gap-1.5 px-3 text-center">
+        <span className={`material-symbols-outlined text-headline-md ${iconColor}`} aria-hidden="true">
           {iconName}
         </span>
         <span
-          className={`font-mono text-mono-sm tabular-nums ${
+          className={`font-mono text-[11px] tabular-nums ${
             isActive
               ? 'text-light-text-mint dark:text-mint-flat'
               : 'text-light-text-muted dark:text-dark-text-muted'

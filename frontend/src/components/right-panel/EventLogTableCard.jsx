@@ -7,7 +7,7 @@ export function EventLogTableCard() {
   const hasLogs = eventLogs.length > 0;
 
   return (
-    <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-gutter-lg flex flex-col gap-gutter-md flex-1 min-h-[280px]">
+    <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-3.5 flex flex-col gap-2.5 flex-1 min-h-0 overflow-hidden">
       <header className="flex items-center justify-between gap-gutter-sm border-b border-light-hairline dark:border-dark-hairline pb-gutter-sm">
         <span className="font-label text-label-lg text-light-text-primary dark:text-dark-text-primary uppercase tracking-wider">
           {t.right.eventLogTable}
@@ -29,7 +29,7 @@ export function EventLogTableCard() {
         </button>
       </header>
 
-      <div className="flex-1 max-h-[360px] overflow-y-auto bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded">
+      <div className="flex-1 min-h-0 overflow-y-auto bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded">
         <table className="w-full text-left border-collapse">
           <thead className="sticky top-0 bg-light-surface dark:bg-dark-surface border-b border-light-hairline dark:border-dark-hairline">
             <tr>

@@ -17,7 +17,7 @@ export function EmotionReadoutCard() {
     : 'bg-light-surface dark:bg-dark-surface border-light-hairline dark:border-dark-hairline';
 
   return (
-    <article className={`border rounded p-gutter-lg flex flex-col gap-gutter-md transition-colors duration-state-change ${cardSurface}`}>
+    <article className={`shrink-0 border rounded p-3.5 flex flex-col gap-2.5 transition-colors duration-state-change ${cardSurface}`}>
       <header className="flex items-center justify-between gap-gutter-sm border-b border-light-hairline dark:border-dark-hairline pb-gutter-sm">
         <div className="flex flex-col gap-gutter-xs min-w-0">
           <span
@@ -70,7 +70,7 @@ export function EmotionReadoutCard() {
         </span>
       </header>
 
-      <div className="flex flex-col gap-gutter-md">
+      <div className="flex flex-col gap-2">
         {EMOTION_KEYS.map((emotion) => {
           const pct = currentEmotion.probabilities[emotion] ?? 0;
           const isDominant = currentEmotion.label === emotion;

@@ -20,7 +20,7 @@ export function LiveTranscriptCard() {
     : t.center.asrReady;
 
   return (
-    <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-gutter-lg flex flex-col gap-gutter-md flex-1 min-h-[260px]">
+    <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-3.5 flex flex-col gap-2.5 flex-1 min-h-0 overflow-hidden">
       <header className="flex items-center justify-between gap-gutter-sm border-b border-light-hairline dark:border-dark-hairline pb-gutter-sm">
         <span className="font-label text-label-lg text-light-text-primary dark:text-dark-text-primary uppercase tracking-wider">
           {title}
@@ -49,7 +49,7 @@ export function LiveTranscriptCard() {
       ) : (
         <div
           ref={scrollRef}
-          className="flex-1 max-h-[340px] overflow-y-auto bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm p-gutter-md flex flex-col gap-gutter-sm"
+          className="flex-1 min-h-0 overflow-y-auto bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm p-gutter-md flex flex-col gap-gutter-sm"
         >
           {transcripts.map((entry, idx) => {
             const isLatest = idx === transcripts.length - 1;

@@ -46,7 +46,7 @@ export function LiveWaveformCard() {
     : 0;
 
   return (
-    <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-gutter-lg flex flex-col gap-gutter-sm">
+    <article className="shrink-0 bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded p-3 flex flex-col gap-2">
       <header className="flex items-center justify-between gap-gutter-sm">
         <span className="font-label text-label-sm text-light-text-primary dark:text-dark-text-primary uppercase tracking-wider">
           {headerTitle}
@@ -65,7 +65,7 @@ export function LiveWaveformCard() {
       </header>
 
       {isLiveActive ? (
-        <div className="h-20 bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm px-gutter-md flex items-center justify-between gap-gutter-xs">
+        <div className="h-14 bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm px-gutter-md flex items-center justify-between gap-gutter-xs">
           {bars.map((height, idx) => (
             <div
               key={idx}
@@ -77,7 +77,7 @@ export function LiveWaveformCard() {
           ))}
         </div>
       ) : isOfflineProcessing ? (
-        <div className="h-20 bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm px-gutter-md flex items-center justify-between gap-gutter-xs">
+        <div className="h-14 bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm px-gutter-md flex items-center justify-between gap-gutter-xs">
           {BASE_BARS.map((height, idx) => (
             <div
               key={idx}
@@ -89,7 +89,7 @@ export function LiveWaveformCard() {
           ))}
         </div>
       ) : (
-        <div className="h-20 bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm px-gutter-md flex items-center justify-center">
+        <div className="h-14 bg-light-canvas dark:bg-dark-canvas border border-light-hairline dark:border-dark-hairline rounded-sm px-gutter-md flex items-center justify-center">
           <div className="w-full h-px bg-light-track dark:bg-dark-track" />
         </div>
       )}

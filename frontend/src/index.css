@@ -23,7 +23,9 @@
   html,
   body,
   #root {
-    min-height: 100vh;
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
     font-family: var(--m-font-ui);
   }
 }
