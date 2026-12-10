@@ -24,7 +24,7 @@ export function TopBar() {
     currentEmotion,
     eventLogs,
     setActiveModal,
-    setScreen,
+    navigateWithTransition,
   } = useApp();
 
   const [clock, setClock] = useState(() => new Date().toTimeString().slice(0, 8));
@@ -77,7 +77,7 @@ export function TopBar() {
       <div className="flex items-center gap-gutter-md min-w-0">
         <button
           type="button"
-          onClick={() => setScreen('welcome')}
+          onClick={(e) => navigateWithTransition('welcome', e)}
           className="flex items-center gap-gutter-sm cursor-pointer shrink-0"
           title="Back to Welcome"
         >

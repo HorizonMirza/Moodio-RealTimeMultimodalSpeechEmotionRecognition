@@ -8,6 +8,7 @@ import {
 } from '../data/mockSession';
 import { playButtonSound } from '../utils/soundEngine';
 import { GREEN_THEMES } from '../data/greenThemes';
+import { FONT_PRESETS } from '../data/styleDemos';
 
 const AppContext = createContext(null);
 
@@ -34,6 +35,9 @@ export function AppProvider({ children }) {
   const [theme, setTheme] = useState('dark'); // 'dark' | 'light'
   const [greenThemeId, setGreenThemeId] = useState(2); // Locked to #2 Electric Jade Luxe
   const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
+  const [fontPresetId, setFontPresetId] = useState(10); // Locked to #10 DM Sans
+  const [activeTransition, setActiveTransition] = useState(null);
+  const [pageEnterClass, setPageEnterClass] = useState('');
   const [lang, setLang] = useState('en'); // 'en' | 'id'
   const [isMuted, setIsMuted] = useState(false);
   const [soundPreset, setSoundPreset] = useState(1);
@@ -135,6 +139,12 @@ export function AppProvider({ children }) {
   useEffect(() => {
     document.documentElement.setAttribute('data-rim-style', String(rimStyle));
   }, [rimStyle]);
+
+  // Sync selected UI font across the entire app
+  useEffect(() => {
+    const preset = FONT_PRESETS.find((f) => f.id === fontPresetId) || FONT_PRESETS[0];
+    document.documentElement.style.setProperty('--m-font-ui', preset.family);
+  }, [fontPresetId]);
 
   // Sync dark class on <html>
   useEffect(() => {
@@ -368,9 +378,31 @@ export function AppProvider({ children }) {
     setOfflineStatus(selectedFile ? 'ready' : 'empty');
   };
 
-  const enterDashboard = (targetMode = 'live') => {
+  const navigateWithTransition = (targetScreen) => {
+    const direction = targetScreen === 'dashboard' ? 'toApp' : 'toWelcome';
+
+    // Welcome -> App: Locked to #10 Camera Blur Dissolve (slow, 1050ms)
+    if (direction === 'toApp') {
+      setScreen(targetScreen);
+      setPageEnterClass('');
+      requestAnimationFrame(() => setPageEnterClass('page-gen-blur'));
+      setTimeout(() => setPageEnterClass(''), 1100);
+      return;
+    }
+
+    // App -> Welcome: Locked to #8 Top-Bottom Shutter (slow, 1050ms)
+    setActiveTransition({ direction, variant: 8, key: Date.now() });
+    setTimeout(() => {
+      setScreen(targetScreen);
+    }, 500);
+    setTimeout(() => {
+      setActiveTransition(null);
+    }, 1080);
+  };
+
+  const enterDashboard = (targetMode = 'live', clickEvent = null) => {
     setMode(targetMode);
-    setScreen('initializing');
+    navigateWithTransition('dashboard', clickEvent);
   };
 
   const value = useMemo(
@@ -384,6 +416,11 @@ export function AppProvider({ children }) {
       setGreenThemeId,
       rimStyle,
       setRimStyle,
+      fontPresetId,
+      setFontPresetId,
+      activeTransition,
+      pageEnterClass,
+      navigateWithTransition,
       screen,
       setScreen,
       mode,
@@ -419,6 +456,9 @@ export function AppProvider({ children }) {
       theme,
       greenThemeId,
       rimStyle,
+      fontPresetId,
+      activeTransition,
+      pageEnterClass,
       screen,
       mode,
       isMuted,

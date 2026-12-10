@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --m-font-ui: "DM Sans", sans-serif;
   --m-canvas: 3 11 9;
   --m-surface: 7 24 18;
   --m-elevated: 14 59 46;
@@ -23,7 +24,16 @@
   body,
   #root {
     min-height: 100vh;
+    font-family: var(--m-font-ui);
   }
+}
+
+.font-display,
+.font-headline,
+.font-title,
+.font-body,
+.font-label {
+  font-family: var(--m-font-ui) !important;
 }
 
 /* === GLOSSY ELECTRIC JADE RIM-LIGHT DEMOS (1-5) ACROSS ENTIRE APP === */
@@ -307,5 +317,109 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
 .hover-ripple-btn:hover .btn-ripple-ring {
   animation: rippleExpand 0.6s ease-out forwards;
 }
+
+/* === 10 GENERAL FULL-SCREEN TRANSITIONS (WELCOME <-> APP) === */
+@keyframes genCrossfade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes genZoomFade {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes genSlideUp {
+  0% { opacity: 0; transform: translateY(38px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes genSlideDown {
+  0% { opacity: 0; transform: translateY(-38px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes genBlurDissolve {
+  0% { opacity: 0; filter: blur(12px); transform: scale(0.98); }
+  100% { opacity: 1; filter: blur(0px); transform: scale(1); }
+}
+
+@keyframes genCurtainRL {
+  0% { transform: translateX(100%); }
+  45% { transform: translateX(0%); }
+  55% { transform: translateX(0%); }
+  100% { transform: translateX(-100%); }
+}
+
+@keyframes genCurtainLR {
+  0% { transform: translateX(-100%); }
+  45% { transform: translateX(0%); }
+  55% { transform: translateX(0%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes genDiagSlash {
+  0% { transform: translateX(120%) skewX(-14deg); }
+  45% { transform: translateX(-10%) skewX(-14deg); }
+  55% { transform: translateX(-10%) skewX(-14deg); }
+  100% { transform: translateX(-130%) skewX(-14deg); }
+}
+
+@keyframes genCenterIris {
+  0% { clip-path: circle(0% at 50% 50%); opacity: 1; }
+  50% { clip-path: circle(120% at 50% 50%); opacity: 1; }
+  100% { clip-path: circle(120% at 50% 50%); opacity: 0; }
+}
+
+@keyframes genSideLeft {
+  0% { transform: translateX(-100%); }
+  45% { transform: translateX(0%); }
+  55% { transform: translateX(0%); }
+  100% { transform: translateX(-100%); }
+}
+
+@keyframes genSideRight {
+  0% { transform: translateX(100%); }
+  45% { transform: translateX(0%); }
+  55% { transform: translateX(0%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes genShutterTop {
+  0% { transform: translateY(-100%); }
+  45% { transform: translateY(0%); }
+  55% { transform: translateY(0%); }
+  100% { transform: translateY(-100%); }
+}
+
+@keyframes genShutterBottom {
+  0% { transform: translateY(100%); }
+  45% { transform: translateY(0%); }
+  55% { transform: translateY(0%); }
+  100% { transform: translateY(100%); }
+}
+
+@keyframes genBlindCol {
+  0% { transform: scaleY(0); transform-origin: top; }
+  45% { transform: scaleY(1); transform-origin: top; }
+  55% { transform: scaleY(1); transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+.page-gen-fade { animation: genCrossfade 520ms ease-out forwards; }
+.page-gen-zoom { animation: genZoomFade 560ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.page-gen-slide-up { animation: genSlideUp 520ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.page-gen-slide-down { animation: genSlideDown 520ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.page-gen-blur { animation: genBlurDissolve 1050ms cubic-bezier(0.22, 0.8, 0.25, 1) forwards; }
+
+.ov-gen-curtain-rl { animation: genCurtainRL 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ov-gen-curtain-lr { animation: genCurtainLR 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ov-gen-diag { animation: genDiagSlash 920ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ov-gen-iris { animation: genCenterIris 950ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.ov-gen-side-l { animation: genSideLeft 960ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ov-gen-side-r { animation: genSideRight 960ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ov-gen-shutter-t { animation: genShutterTop 1050ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ov-gen-shutter-b { animation: genShutterBottom 1050ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.ov-gen-blind { animation: genBlindCol 860ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
 
 
