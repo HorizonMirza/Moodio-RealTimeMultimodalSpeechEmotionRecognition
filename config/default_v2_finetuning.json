@@ -9,8 +9,8 @@
   "pretraining_checkpoint": ".output/multimodal_ser_v2/pretraining/pretraining_full_train_sessions_1-2-3-4_validation_session_5/training/best_multimodal_ser.pth",
   "source_num_classes": 4,
 
-  "callcenter_root": ".dataset/Customer Call Center Dataset + Analysis",
-  "callcenter_csv": ".dataset/Customer Call Center Dataset + Analysis/final_transcripts_enriched_v2.csv",
+  "callcenter_root": ".dataset/Customer_Call_Center",
+  "callcenter_csv": ".dataset/Customer_Call_Center/final_transcripts_enriched_v2.csv",
 
   "target_sr": 16000,
   "max_duration_sec": 6,
@@ -18,7 +18,7 @@
   "bert_seq_len": 64,
   "wavlm_dim": 768,
   "bert_dim": 768,
-  "cache_schema_version": 2,
+  "cache_schema_version": 3,
   "train_augmentations_per_sample": 1,
 
   "callcenter_label_map": {
@@ -50,12 +50,12 @@
   "num_workers": 4,
   "pin_memory": true,
   "use_amp": true,
+  "amp_dtype": "fp16",
   "balance_classes": false,
 
   "embed_dim": 192,
   "wavlm_layer_indices": [3, 6, 9, 12],
-  "num_temporal_blocks": 2,
-  "temporal_kernel_sizes": [3, 7, 15],
+  "num_acoustic_query_heads": 4,
   "fusion_mode": "interaction",
   "num_queries": 8,
   "num_attention_heads": 4,
@@ -65,6 +65,7 @@
   "label_smoothing": 0.1,
   "contrastive_weight": 0.1,
   "auxiliary_weight": 0.2,
+  "fused_auxiliary_weight": 0.05,
   "contrastive_temperature": 0.07,
 
   "classes_per_batch": 5,
@@ -72,13 +73,16 @@
 
   "wavlm_checkpoint": "microsoft/wavlm-base",
   "wavlm_revision": "main",
+  "wavlm_precision": "auto",
 
   "bert_checkpoint": "distilbert-base-uncased",
   "bert_revision": "main",
+  "bert_precision": "auto",
 
   "whisper_checkpoint": "base",
   "whisper_language": "en",
   "whisper_beam_size": 5,
+  "whisper_precision": "auto",
 
   "callcenter_transcript_source": "whisper",
   "inference_transcript_source": "whisper",

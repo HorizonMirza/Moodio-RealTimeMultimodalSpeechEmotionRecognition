@@ -3,8 +3,7 @@
 V2_CONFIG_KEYS = {
     "embed_dim",
     "wavlm_layer_indices",
-    "num_temporal_blocks",
-    "temporal_kernel_sizes",
+    "num_acoustic_query_heads",
     "fusion_mode",
     "num_queries",
     "num_attention_heads",
@@ -13,6 +12,7 @@ V2_CONFIG_KEYS = {
     "label_smoothing",
     "contrastive_weight",
     "auxiliary_weight",
+    "fused_auxiliary_weight",
     "contrastive_temperature",
     "classes_per_batch",
     "samples_per_class",

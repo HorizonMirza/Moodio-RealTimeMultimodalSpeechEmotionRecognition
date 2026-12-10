@@ -13,6 +13,11 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from config.config_schema import required_config_keys
+from src.precision import (
+    AMP_DTYPE_CHOICES,
+    FEATURE_PRECISION_CHOICES,
+    WHISPER_PRECISION_CHOICES,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = Path(__file__).resolve().parent
@@ -69,18 +74,42 @@ def validate_config(config: Mapping[str, Any], *, stage: str) -> None:
     if missing:
         raise ValueError(f"Missing configuration keys: {', '.join(missing)}")
 
+    for key in ("wavlm_precision", "bert_precision"):
+        value = str(config[key]).lower()
+        if value not in FEATURE_PRECISION_CHOICES:
+            choices = ", ".join(sorted(FEATURE_PRECISION_CHOICES))
+            raise ValueError(f"{key} must be one of: {choices}")
+
+    whisper_precision = str(config["whisper_precision"]).lower()
+    if whisper_precision not in WHISPER_PRECISION_CHOICES:
+        choices = ", ".join(sorted(WHISPER_PRECISION_CHOICES))
+        raise ValueError(f"whisper_precision must be one of: {choices}")
+
+    amp_dtype = str(config["amp_dtype"]).lower()
+    if amp_dtype not in AMP_DTYPE_CHOICES:
+        choices = ", ".join(sorted(AMP_DTYPE_CHOICES))
+        raise ValueError(f"amp_dtype must be one of: {choices}")
+
     if model_version == "v1":
         if (
             config["model_modalities"]["text"]
             and sum(config["bert_branches"].values()) != 1
         ):
             raise ValueError("v1 text requires exactly one enabled BERT branch")
-    elif int(config["classes_per_batch"]) * int(config["samples_per_class"]) != int(
-        config["batch_size"]
-    ):
-        raise ValueError(
-            "v2 batch_size must equal classes_per_batch * samples_per_class"
-        )
+    else:
+        num_heads = int(config["num_acoustic_query_heads"])
+        embed_dim = int(config["embed_dim"])
+
+        if num_heads <= 0 or embed_dim % num_heads != 0:
+            raise ValueError(
+                "num_acoustic_query_heads must be positive and divide embed_dim"
+            )
+        if int(config["classes_per_batch"]) * int(
+            config["samples_per_class"]
+        ) != int(config["batch_size"]):
+            raise ValueError(
+                "v2 batch_size must equal classes_per_batch * samples_per_class"
+            )
 
     if stage == "pretraining":
         _validate_label_map(config, "iemocap_label_map", "iemocap_id2label")

@@ -21,7 +21,7 @@
   "bert_seq_len": 64,
   "wavlm_dim": 768,
   "bert_dim": 768,
-  "cache_schema_version": 1,
+  "cache_schema_version": 2,
   "train_augmentations_per_sample": 1,
 
   "iemocap_label_map": {
@@ -53,6 +53,7 @@
   "num_workers": 0,
   "pin_memory": false,
   "use_amp": true,
+  "amp_dtype": "fp16",
   "balance_classes": true,
 
   "model_modalities": {
@@ -69,13 +70,16 @@
 
   "wavlm_checkpoint": "microsoft/wavlm-base",
   "wavlm_revision": "main",
+  "wavlm_precision": "auto",
 
   "bert_checkpoint": "distilbert-base-uncased",
   "bert_revision": "main",
+  "bert_precision": "auto",
 
   "whisper_checkpoint": "base",
   "whisper_language": "en",
   "whisper_beam_size": 5,
+  "whisper_precision": "auto",
   
   "ckpt_basename": "best_multimodal_ser",
   "ckpt_format": ".pth"

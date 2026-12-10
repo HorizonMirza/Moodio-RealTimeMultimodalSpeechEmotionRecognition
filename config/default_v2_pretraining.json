@@ -1,6 +1,6 @@
 {
   "model_version": "v2",
-  "experiment_name": "multimodal_ser_v2",
+  "experiment_name": "multimodal_ser_v2_plus",
   "seed": 42,
   "device": "auto",
   "output_dir": ".output",
@@ -16,7 +16,7 @@
   "bert_seq_len": 64,
   "wavlm_dim": 768,
   "bert_dim": 768,
-  "cache_schema_version": 2,
+  "cache_schema_version": 1,
   "train_augmentations_per_sample": 1,
 
   "iemocap_label_map": {
@@ -33,49 +33,53 @@
     "3": "neutral"
   },
 
-  "epochs": 50,
+  "epochs": 30,
   "lr": 0.0003,
   "batch_size": 8,
-  "weight_decay": 0.0001,
+  "weight_decay": 0.001,
   "grad_clip": 1.0,
-  "lr_warmup_epochs": 10,
+  "lr_warmup_epochs": 5,
   "min_lr_ratio": 0.05,
-  "early_stopping_patience": 10,
+  "early_stopping_patience": 15,
   "dropout": 0.2,
   "checkpoint_metric": "uar",
   "deterministic": true,
   "num_workers": 0,
   "pin_memory": false,
   "use_amp": true,
+  "amp_dtype": "auto",
   "balance_classes": false,
 
-  "embed_dim": 192,
+  "embed_dim": 128,
   "wavlm_layer_indices": [3, 6, 9, 12],
-  "num_temporal_blocks": 2,
-  "temporal_kernel_sizes": [3, 7, 15],
+  "num_acoustic_query_heads": 4,
   "fusion_mode": "interaction",
   "num_queries": 8,
   "num_attention_heads": 4,
-  "audio_modality_dropout": 0.1,
-  "text_modality_dropout": 0.1,
+  "audio_modality_dropout": 0.15,
+  "text_modality_dropout": 0.15,
 
   "label_smoothing": 0.1,
   "contrastive_weight": 0.1,
   "auxiliary_weight": 0.2,
+  "fused_auxiliary_weight": 0.05,
   "contrastive_temperature": 0.07,
 
   "classes_per_batch": 4,
   "samples_per_class": 2,
 
-  "wavlm_checkpoint": "microsoft/wavlm-base",
+  "wavlm_checkpoint": "microsoft/wavlm-base-plus",
   "wavlm_revision": "main",
+  "wavlm_precision": "auto",
 
-  "bert_checkpoint": "distilbert-base-uncased",
+  "bert_checkpoint": "distilbert/distilbert-base-uncased",
   "bert_revision": "main",
+  "bert_precision": "auto",
 
-  "whisper_checkpoint": "base",
+  "whisper_checkpoint": "tiny.en",
   "whisper_language": "en",
-  "whisper_beam_size": 5,
+  "whisper_beam_size": 1,
+  "whisper_precision": "auto",
 
   "ckpt_basename": "best_multimodal_ser",
   "ckpt_format": ".pth"
