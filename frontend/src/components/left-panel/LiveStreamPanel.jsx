@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 
-const WINDOW_OPTIONS = ['0.5s', '1.0s', '2.0s'];
+const WINDOW_OPTIONS = ['0.5s', '1.0s', '2.0s', '3.0s', '4.0s'];
 
 /**
  * Final Left Sidebar:
@@ -184,7 +184,7 @@ export function LiveStreamPanel() {
         </span>
 
         <div
-          className="grid grid-cols-3 gap-1 p-1 rounded-xl border"
+          className="grid grid-cols-5 gap-1 p-1 rounded-xl border"
           style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
         >
           {WINDOW_OPTIONS.map((opt) => (
@@ -192,7 +192,7 @@ export function LiveStreamPanel() {
               key={opt}
               type="button"
               onClick={() => setSettings((p) => ({ ...p, slidingWindow: opt }))}
-              className={`py-1.5 rounded-lg font-mono text-[11px] cursor-pointer transition-colors ${
+              className={`py-1.5 rounded-lg font-mono text-[10.5px] cursor-pointer transition-colors ${
                 settings.slidingWindow === opt
                   ? 'bg-mint-flat text-black font-bold'
                   : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
