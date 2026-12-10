@@ -94,13 +94,50 @@ class MoodioEngineService:
                 return self.health()
 
             try:
+                import torch
                 from inference.engine import SERInferenceEngine
+                import src.preprocessing.feature_extraction as fe_mod
+                from transformers import Wav2Vec2FeatureExtractor
+
+                use_cuda = torch.cuda.is_available() and self.settings.device != "cpu"
+                resolved_feat_prec = (
+                    self.settings.feature_precision
+                    if self.settings.feature_precision is not None
+                    else (None if use_cuda else "fp32")
+                )
+                resolved_whisper_prec = (
+                    self.settings.whisper_precision
+                    if self.settings.whisper_precision is not None
+                    else (None if use_cuda else "fp32")
+                )
+
+                def _compat_extractor_factory(cfg: dict[str, Any]):
+                    orig_from_pretrained = fe_mod.AutoFeatureExtractor.from_pretrained
+
+                    def _safe_from_pretrained(pretrained_name, *args, **kwargs):
+                        try:
+                            return orig_from_pretrained(pretrained_name, *args, **kwargs)
+                        except OSError:
+                            if "wavlm" in str(pretrained_name).lower():
+                                return Wav2Vec2FeatureExtractor(
+                                    sampling_rate=int(cfg.get("target_sr", 16000)),
+                                    return_attention_mask=True,
+                                    do_normalize=True,
+                                )
+                            raise
+
+                    fe_mod.AutoFeatureExtractor.from_pretrained = _safe_from_pretrained
+                    try:
+                        return fe_mod.FrozenFeatureExtractors(cfg)
+                    finally:
+                        fe_mod.AutoFeatureExtractor.from_pretrained = orig_from_pretrained
 
                 self._engine = SERInferenceEngine(
                     candidate,
                     device=self.settings.device,
-                    feature_precision=self.settings.feature_precision,
-                    whisper_precision=self.settings.whisper_precision,
+                    feature_precision=resolved_feat_prec,
+                    whisper_precision=resolved_whisper_prec,
+                    extractor_factory=_compat_extractor_factory,
                 )
             except Exception as exc:  # noqa: BLE001
                 self._engine = None
