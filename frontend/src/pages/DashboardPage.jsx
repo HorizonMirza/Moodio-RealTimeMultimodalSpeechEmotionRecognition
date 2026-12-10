@@ -14,7 +14,7 @@ import { SessionSummaryModal } from '../components/modals/SessionSummaryModal';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 export function DashboardPage() {
-  const { mode, activeModal } = useApp();
+  const { t, mode, activeModal, setActiveModal } = useApp();
 
   return (
     <div className="relative min-h-screen flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary overflow-x-hidden">
@@ -39,6 +39,28 @@ export function DashboardPage() {
           <section className="lg:col-span-3 flex flex-col gap-gutter-md">
             <ModeTabs />
             {mode === 'live' ? <LiveStreamPanel /> : <OfflineUploadPanel />}
+
+            {/* System & Model Settings in Left Sidebar */}
+            <button
+              type="button"
+              onClick={() => setActiveModal('settings')}
+              className="w-full inline-flex items-center justify-between px-gutter-md py-gutter-sm rounded border border-light-hairline dark:border-dark-hairline bg-light-surface dark:bg-dark-surface text-light-text-primary dark:text-dark-text-primary hover:border-mint-flat cursor-pointer transition-colors duration-state-change"
+            >
+              <span className="inline-flex items-center gap-gutter-sm">
+                <span
+                  className="material-symbols-outlined text-title-sm text-light-text-mint dark:text-mint-flat"
+                  aria-hidden="true"
+                >
+                  settings
+                </span>
+                <span className="font-label text-label-sm uppercase tracking-wider">
+                  {t.settings.title}
+                </span>
+              </span>
+              <span className="material-symbols-outlined text-title-sm text-dark-text-muted" aria-hidden="true">
+                chevron_right
+              </span>
+            </button>
           </section>
 
           {/* Center Column (~42%) */}
