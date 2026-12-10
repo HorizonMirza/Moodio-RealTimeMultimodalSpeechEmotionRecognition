@@ -65,7 +65,7 @@ export function TopBar() {
   const langLabel = lang === 'en' ? 'EN' : 'ID';
 
   const iconBtnClass =
-    'tb-hover-5 h-8 rounded-full border border-light-hairline dark:border-mint-flat/40 bg-light-elevated dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
+    'tb-hover-5 h-8 shrink-0 rounded-full border border-light-hairline dark:border-mint-flat/40 bg-light-elevated dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
 
   return (
     <div className="px-3 sm:px-page-margin pt-3 shrink-0">
@@ -75,7 +75,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={() => navigateWithTransition('welcome')}
-            className="tb-hover-5 w-9 h-9 rounded-full inline-flex items-center justify-center border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-black dark:text-white cursor-pointer transition-all duration-150"
+            className="tb-hover-5 w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full inline-flex items-center justify-center border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-black dark:text-white cursor-pointer transition-all duration-150"
             title={t.topbar.backWelcome}
             aria-label={t.topbar.backWelcome}
           >
@@ -122,10 +122,12 @@ export function TopBar() {
             onClick={switchLangWithTransition}
             aria-label="Switch Language"
             title={t.topbar.switchLang}
-            className={`px-2.5 gap-1.5 ${iconBtnClass}`}
+            className={`w-8 sm:w-auto sm:px-2.5 sm:gap-1.5 ${iconBtnClass}`}
           >
-            <GlobeIcon />
-            <span className="font-mono text-[11px] font-bold">{langLabel}</span>
+            <span className="hidden sm:inline-flex">
+              <GlobeIcon />
+            </span>
+            <span className="font-mono text-[10.5px] sm:text-[11px] font-bold">{langLabel}</span>
           </button>
         </div>
       </div>
