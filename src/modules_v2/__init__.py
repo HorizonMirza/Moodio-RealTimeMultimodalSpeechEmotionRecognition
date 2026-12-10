@@ -6,15 +6,15 @@ Self-contained v2 architecture and objective for multimodal SER.
 
 from src.modules_v2.acoustic_encoder import (
     AcousticEncoderOutput,
-    AttentiveStatisticsPooling,
+    AcousticQueryPooling,
+    AcousticQueryPoolingOutput,
     MultiLevelAcousticEncoder,
-    MultiScaleTemporalBlock,
     WavLMLayerMixer,
 )
 from src.modules_v2.modality_fusion import (
     EmotionQueryFusion,
     FusionOutput,
-    InteractionFusion,
+    ConcatenationFusion,
     ModalityDropout,
     ReliabilityGate,
 )
@@ -25,22 +25,22 @@ from src.modules_v2.combined_loss import (
 from src.modules_v2.multimodal import ClassifierHead, MultimodalSERModel
 from src.modules_v2.output_schema import SERLossOutput, SERModelOutput
 from src.modules_v2.text_encoder import (
-    GatedTokenAttention,
+    GatedToken,
     TextEncoderOutput,
-    TokenAttentiveTextEncoder,
+    GatedTextEncoder,
 )
 
 __all__ = [
     "AcousticEncoderOutput",
-    "AttentiveStatisticsPooling",
+    "AcousticQueryPooling",
+    "AcousticQueryPoolingOutput",
     "ClassifierHead",
     "EmotionQueryFusion",
     "FusionOutput",
-    "GatedTokenAttention",
-    "InteractionFusion",
+    "GatedToken",
+    "ConcatenationFusion",
     "ModalityDropout",
     "MultiLevelAcousticEncoder",
-    "MultiScaleTemporalBlock",
     "MultimodalSERObjective",
     "MultimodalSERModel",
     "ReliabilityGate",
@@ -48,6 +48,6 @@ __all__ = [
     "SERModelOutput",
     "SupervisedContrastiveLoss",
     "TextEncoderOutput",
-    "TokenAttentiveTextEncoder",
+    "GatedTextEncoder",
     "WavLMLayerMixer",
 ]

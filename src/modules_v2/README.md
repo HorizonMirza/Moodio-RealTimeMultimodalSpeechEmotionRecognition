@@ -9,19 +9,18 @@ repository selects them through `model_version: "v2"` in a stage config.
 
 1. A learned convex mixture of four cached WavLM hidden layers.
 2. A 768-to-128 acoustic projection.
-3. Two residual multi-scale depthwise temporal blocks with kernel sizes
-   `(3, 7, 15)`.
-4. Attentive mean and standard-deviation pooling.
+3. Four learned acoustic queries that cross-attend to the projected WavLM
+   sequence as keys and values.
+4. Learned pooling across the four query states.
 5. A 768-to-128 DistilBERT token projection and gated token pooling.
 6. Compact interaction fusion over audio, text, elementwise agreement, and
    absolute disagreement.
 7. Independent audio, text, and fused classifiers.
 8. A per-sample reliability gate that combines the three logits.
 
-The default interaction model has 757,272 trainable parameters for four output
-classes. `fusion_mode="query"` replaces interaction fusion with eight learned
-text-then-audio query slots and has 808,473 trainable parameters under the same
-defaults.
+`fusion_mode="query"` replaces interaction fusion with eight learned
+text-then-audio query slots. This fusion choice is independent of the four
+audio-only queries used by the acoustic encoder.
 
 ## Input contract
 
@@ -52,6 +51,7 @@ objective = MultimodalSERObjective(
     label_smoothing=0.1,
     contrastive_weight=0.10,
     auxiliary_weight=0.20,
+    fused_auxiliary_weight=0.05,
 )
 
 output = model(
@@ -65,9 +65,9 @@ losses.loss.backward()
 ```
 
 `SERModelOutput` exposes final and branch logits, all three pooled embeddings,
-gate weights, WavLM layer weights, acoustic and text attention weights, modality
-presence flags, and optional query states. `SERLossOutput` exposes every loss
-component separately.
+gate weights, WavLM layer weights, acoustic query states and contribution
+weights, text attention weights, modality presence flags, and optional
+fusion-query states. `SERLossOutput` exposes every loss component separately.
 
 ## Objective
 
@@ -77,6 +77,7 @@ The default objective is:
 label-smoothed CE(final logits)
 + 0.10 * supervised contrastive loss(fused embedding)
 + 0.20 * (label-smoothed CE(audio logits) + label-smoothed CE(text logits))
++ 0.05 * label-smoothed CE(fused logits)
 ```
 
 Auxiliary classification ignores a modality when it was removed by modality
@@ -86,7 +87,8 @@ anchor has a same-class positive.
 ## Deliberate defaults
 
 - `fusion_mode="interaction"`: the simpler fusion is the first experimental
-  baseline; learned queries are an explicit ablation.
+  baseline; cross-modal learned queries are an explicit ablation. Acoustic
+  query pooling remains active in either fusion mode.
 - Modality dropout probabilities are zero: dropout must be enabled consciously
   after the deterministic model is audited.
 - There is no MFCC, mel-spectrogram, statistical, Whisper, config, cache, or

@@ -16,22 +16,17 @@ from torch import nn
 from src.modules_v2.acoustic_encoder import MultiLevelAcousticEncoder
 from src.modules_v2.modality_fusion import (
     EmotionQueryFusion,
-    InteractionFusion,
+    ConcatenationFusion,
     ModalityDropout,
     ReliabilityGate,
 )
 from src.modules_v2.output_schema import SERModelOutput
-from src.modules_v2.text_encoder import TokenAttentiveTextEncoder
+from src.modules_v2.text_encoder import GatedTextEncoder
 
 
 class ClassifierHead(nn.Module):
-    """
-    Small linear head over an already contextualized branch embedding.
-    """
-
     def __init__(self, embed_dim: int, num_classes: int, dropout: float) -> None:
         super().__init__()
-
         self.network = nn.Sequential(
             nn.LayerNorm(embed_dim),
             nn.Dropout(dropout),
@@ -43,26 +38,6 @@ class ClassifierHead(nn.Module):
 
 
 class MultimodalSERModel(nn.Module):
-    """
-    Compact audio-text SER model over cached pretrained representations.
-
-    Inputs
-    ------
-    wavlm_hidden_states:
-        Tensor shaped ``[B, L, Ta, wavlm_dim]`` or a sequence of ``L`` tensors
-        shaped ``[B, Ta, wavlm_dim]``. ``L`` defaults to four selected layers.
-    wavlm_mask:
-        Boolean-compatible valid-frame mask shaped ``[B, Ta]``.
-    bert_tokens:
-        Contextual DistilBERT token states shaped ``[B, Tt, bert_dim]``.
-    bert_mask:
-        Boolean-compatible valid-token mask shaped ``[B, Tt]``.
-
-    The model deliberately has no dependency on the repository configuration or
-    trainer. Interaction fusion is the conservative default; query fusion is an
-    opt-in ablation using ``fusion_mode='query'``.
-    """
-
     def __init__(
         self,
         num_classes: int,
@@ -71,8 +46,7 @@ class MultimodalSERModel(nn.Module):
         bert_dim: int = 768,
         embed_dim: int = 128,
         num_wavlm_layers: int = 4,
-        num_temporal_blocks: int = 2,
-        temporal_kernel_sizes: Sequence[int] = (3, 7, 15),
+        num_acoustic_query_heads: int = 4,
         fusion_mode: Literal["interaction", "query"] = "interaction",
         num_queries: int = 8,
         num_attention_heads: int = 4,
@@ -84,29 +58,31 @@ class MultimodalSERModel(nn.Module):
 
         if num_classes <= 1:
             raise ValueError("num_classes must be greater than one")
-        if fusion_mode not in {"interaction", "query"}:
-            raise ValueError("fusion_mode must be 'interaction' or 'query'")
 
         self.num_classes = int(num_classes)
         self.embed_dim = int(embed_dim)
-        self.fusion_mode = fusion_mode
 
         self.acoustic_encoder = MultiLevelAcousticEncoder(
             input_dim=wavlm_dim,
             embed_dim=embed_dim,
             num_wavlm_layers=num_wavlm_layers,
-            num_temporal_blocks=num_temporal_blocks,
-            kernel_sizes=temporal_kernel_sizes,
+            num_query_heads=num_acoustic_query_heads,
             dropout=dropout,
         )
-        self.text_encoder = TokenAttentiveTextEncoder(
+        self.text_encoder = GatedTextEncoder(
             input_dim=bert_dim,
             embed_dim=embed_dim,
             dropout=dropout,
         )
 
+        # TODO: audit this later
+        self.fusion_mode = fusion_mode
+
+        if fusion_mode not in {"interaction", "query"}:
+            raise ValueError("fusion_mode must be 'interaction' or 'query'")
+
         if fusion_mode == "interaction":
-            self.fusion = InteractionFusion(embed_dim=embed_dim, dropout=dropout)
+            self.fusion = ConcatenationFusion(embed_dim=embed_dim, dropout=dropout)
         else:
             self.fusion = EmotionQueryFusion(
                 embed_dim=embed_dim,
@@ -114,11 +90,6 @@ class MultimodalSERModel(nn.Module):
                 num_heads=num_attention_heads,
                 dropout=dropout,
             )
-
-        self.missing_audio_embedding = nn.Parameter(torch.empty(embed_dim))
-        self.missing_text_embedding = nn.Parameter(torch.empty(embed_dim))
-        nn.init.trunc_normal_(self.missing_audio_embedding, std=0.02)
-        nn.init.trunc_normal_(self.missing_text_embedding, std=0.02)
 
         self.modality_dropout = ModalityDropout(
             audio_probability=audio_modality_dropout,
@@ -147,13 +118,15 @@ class MultimodalSERModel(nn.Module):
         return value.to(device=device, dtype=torch.bool)
 
     @staticmethod
-    def _replace_missing(
+    def _zero_missing(
         embedding: torch.Tensor,
         present: torch.Tensor,
-        missing_embedding: torch.Tensor,
     ) -> torch.Tensor:
-        replacement = missing_embedding.unsqueeze(0).expand_as(embedding)
-        return torch.where(present.unsqueeze(-1), embedding, replacement)
+        return torch.where(
+            present.unsqueeze(-1),
+            embedding,
+            torch.zeros_like(embedding),
+        )
 
     def forward(
         self,
@@ -193,15 +166,13 @@ class MultimodalSERModel(nn.Module):
             audio_present,
             text_present,
         )
-        audio_embedding = self._replace_missing(
+        audio_embedding = self._zero_missing(
             acoustic.embedding,
             audio_present,
-            self.missing_audio_embedding,
         )
-        text_embedding = self._replace_missing(
+        text_embedding = self._zero_missing(
             text.embedding,
             text_present,
-            self.missing_text_embedding,
         )
 
         if self.fusion_mode == "interaction":
@@ -219,7 +190,6 @@ class MultimodalSERModel(nn.Module):
         audio_logits = self.audio_classifier(audio_embedding)
         text_logits = self.text_classifier(text_embedding)
         fused_logits = self.fused_classifier(fused.embedding)
-
         gate_weights = self.reliability_gate(
             audio_embedding,
             text_embedding,
@@ -227,6 +197,7 @@ class MultimodalSERModel(nn.Module):
             audio_present,
             text_present,
         )
+
         branch_logits = torch.stack(
             (audio_logits, text_logits, fused_logits),
             dim=1,
@@ -245,7 +216,7 @@ class MultimodalSERModel(nn.Module):
             audio_present=audio_present,
             text_present=text_present,
             wavlm_layer_weights=acoustic.layer_weights,
-            acoustic_pooling_attention=acoustic.pooling_attention,
+            acoustic_query_embeddings=acoustic.query_embeddings,
             text_attention=text.attention,
             query_embeddings=fused.query_embeddings,
             query_attention=fused.query_attention,
@@ -293,7 +264,9 @@ class MultimodalSERModel(nn.Module):
             "embed_dim": self.embed_dim,
             "fusion_mode": self.fusion_mode,
             "num_wavlm_layers": self.acoustic_encoder.layer_mixer.num_layers,
-            "num_temporal_blocks": len(self.acoustic_encoder.temporal_blocks),
+            "num_acoustic_query_heads": (
+                self.acoustic_encoder.pooling.cross_attention.num_heads
+            ),
             "audio_modality_dropout": (self.modality_dropout.audio_probability),
             "text_modality_dropout": self.modality_dropout.text_probability,
         }

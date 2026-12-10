@@ -28,7 +28,7 @@ class SERModelOutput:
     audio_present: torch.Tensor
     text_present: torch.Tensor
     wavlm_layer_weights: torch.Tensor
-    acoustic_pooling_attention: torch.Tensor
+    acoustic_query_embeddings: torch.Tensor
     text_attention: torch.Tensor
     query_embeddings: torch.Tensor | None = None
     query_attention: torch.Tensor | None = None
@@ -45,3 +45,4 @@ class SERLossOutput:
     supervised_contrastive: torch.Tensor
     audio_auxiliary: torch.Tensor
     text_auxiliary: torch.Tensor
+    fused_auxiliary: torch.Tensor

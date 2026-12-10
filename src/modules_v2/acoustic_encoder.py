@@ -15,27 +15,30 @@ from torch import nn
 
 from src.modules_v2.common import (
     apply_sequence_mask,
-    masked_softmax,
     validate_sequence_and_mask,
 )
 
 
 @dataclass
+class AcousticQueryPoolingOutput:
+    """The acoustic query state and pooled utterance vector."""
+
+    embedding: torch.Tensor
+    query_embeddings: torch.Tensor
+
+
+@dataclass
 class AcousticEncoderOutput:
-    """
-    Intermediate and pooled representations produced by the acoustic branch.
-    """
+    """Intermediate and pooled representations from the acoustic branch."""
 
     sequence: torch.Tensor
     embedding: torch.Tensor
     layer_weights: torch.Tensor
-    pooling_attention: torch.Tensor
+    query_embeddings: torch.Tensor
 
 
 class WavLMLayerMixer(nn.Module):
-    """
-    Learn a convex combination of cached WavLM hidden-state layers.
-    """
+    """Learn a convex combination of cached WavLM hidden-state layers."""
 
     def __init__(self, num_layers: int = 4) -> None:
         super().__init__()
@@ -85,53 +88,36 @@ class WavLMLayerMixer(nn.Module):
         return mixed, weights
 
 
-class MultiScaleTemporalBlock(nn.Module):
-    """
-    Residual depthwise temporal convolutions at several receptive fields.
-    """
+class AcousticQueryPooling(nn.Module):
+    """Retrieve emotion-bearing WavLM evidence with learned query slots."""
 
     def __init__(
         self,
         embed_dim: int,
-        kernel_sizes: Sequence[int] = (3, 7, 15),
-        expansion_factor: int = 2,
+        num_heads: int = 4,
+        ffn_expansion: int = 2,
         dropout: float = 0.2,
     ) -> None:
         super().__init__()
 
-        kernels = tuple(int(kernel) for kernel in kernel_sizes)
+        if num_heads <= 0 or embed_dim % num_heads != 0:
+            raise ValueError("num_heads must be positive and divide embed_dim")
+        if ffn_expansion <= 0:
+            raise ValueError("ffn_expansion must be positive")
 
-        if not kernels:
-            raise ValueError("kernel_sizes cannot be empty")
-        if any(kernel <= 0 or kernel % 2 == 0 for kernel in kernels):
-            raise ValueError("kernel_sizes must contain positive odd integers")
-        if expansion_factor <= 0:
-            raise ValueError("expansion_factor must be positive")
+        self.query = nn.Parameter(torch.empty(1, 1, embed_dim))
+        nn.init.trunc_normal_(self.query, std=0.02)
 
-        self.pre_norm = nn.LayerNorm(embed_dim)
-        self.depthwise_branches = nn.ModuleList(
-            [
-                nn.Conv1d(
-                    embed_dim,
-                    embed_dim,
-                    kernel_size=kernel,
-                    padding=kernel // 2,
-                    groups=embed_dim,
-                    bias=False,
-                )
-                for kernel in kernels
-            ]
-        )
-        self.branch_fusion = nn.Conv1d(
-            embed_dim * len(kernels),
+        self.cross_attention = nn.MultiheadAttention(
             embed_dim,
-            kernel_size=1,
+            num_heads,
+            dropout=dropout,
+            batch_first=True,
         )
-        self.temporal_dropout = nn.Dropout(dropout)
+        self.attention_dropout = nn.Dropout(dropout)
+        self.attention_norm = nn.LayerNorm(embed_dim)
 
-        hidden_dim = embed_dim * int(expansion_factor)
-
-        self.ffn_norm = nn.LayerNorm(embed_dim)
+        hidden_dim = embed_dim * int(ffn_expansion)
         self.ffn = nn.Sequential(
             nn.Linear(embed_dim, hidden_dim),
             nn.GELU(),
@@ -139,56 +125,9 @@ class MultiScaleTemporalBlock(nn.Module):
             nn.Linear(hidden_dim, embed_dim),
             nn.Dropout(dropout),
         )
-
-    def forward(self, sequence: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
-        residual = sequence
-
-        normalized = apply_sequence_mask(self.pre_norm(sequence), mask)
-        channels_first = normalized.transpose(1, 2)
-
-        branches = [branch(channels_first) for branch in self.depthwise_branches]
-        temporal = self.branch_fusion(torch.cat(branches, dim=1)).transpose(1, 2)
-        temporal = self.temporal_dropout(torch.nn.functional.gelu(temporal))
-
-        sequence = apply_sequence_mask(
-            residual + temporal,
-            mask,
-        )
-        sequence = apply_sequence_mask(
-            sequence + self.ffn(self.ffn_norm(sequence)),
-            mask,
-        )
-
-        return sequence
-
-
-class AttentiveStatisticsPooling(nn.Module):
-    """
-    Pool a sequence with learned weighted mean and standard deviation.
-    """
-
-    def __init__(
-        self,
-        embed_dim: int,
-        attention_hidden_dim: int | None = None,
-        dropout: float = 0.2,
-        variance_epsilon: float = 1e-5,
-    ) -> None:
-        super().__init__()
-        hidden_dim = int(attention_hidden_dim or embed_dim)
-
-        if variance_epsilon <= 0:
-            raise ValueError("variance_epsilon must be positive")
-
-        self.variance_epsilon = float(variance_epsilon)
-        self.attention = nn.Sequential(
-            nn.Linear(embed_dim, hidden_dim),
-            nn.Tanh(),
-            nn.Linear(hidden_dim, 1),
-        )
-        self.projection = nn.Sequential(
-            nn.LayerNorm(2 * embed_dim),
-            nn.Linear(2 * embed_dim, embed_dim),
+        self.ffn_norm = nn.LayerNorm(embed_dim)
+        self.output = nn.Sequential(
+            nn.Linear(embed_dim, embed_dim),
             nn.GELU(),
             nn.Dropout(dropout),
             nn.LayerNorm(embed_dim),
@@ -198,42 +137,42 @@ class AttentiveStatisticsPooling(nn.Module):
         self,
         sequence: torch.Tensor,
         mask: torch.Tensor,
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        logits = self.attention(sequence).squeeze(-1)
-        weights = masked_softmax(logits, mask, dim=1)
+    ) -> AcousticQueryPoolingOutput:
+        query = self.query.expand(sequence.shape[0], -1, -1)
 
-        mean = torch.sum(sequence * weights.unsqueeze(-1), dim=1)
-        second_moment = torch.sum(sequence.square() * weights.unsqueeze(-1), dim=1)
+        # transformer like query attention
+        update, _ = self.cross_attention(
+            query=query,
+            key=sequence,
+            value=sequence,
+            key_padding_mask=~mask,
+            need_weights=False,
+        )
+        query = self.attention_norm(query + self.attention_dropout(update))
+        query = self.ffn_norm(query + self.ffn(query))
+        embedding = query[:, 0, :]
 
-        variance = (second_moment - mean.square()).clamp_min(self.variance_epsilon)
-        standard_deviation = torch.sqrt(variance)
-
-        embedding = self.projection(torch.cat((mean, standard_deviation), dim=-1))
-
-        return embedding, weights
+        return AcousticQueryPoolingOutput(
+            embedding=self.output(embedding),
+            query_embeddings=query,
+        )
 
 
 class MultiLevelAcousticEncoder(nn.Module):
-    """
-    Mix selected WavLM layers, model temporal cues, and pool an utterance.
-    """
+    """Mix selected WavLM layers and retrieve evidence with acoustic queries."""
 
     def __init__(
         self,
         input_dim: int = 768,
         embed_dim: int = 128,
         num_wavlm_layers: int = 4,
-        num_temporal_blocks: int = 2,
-        kernel_sizes: Sequence[int] = (3, 7, 15),
-        expansion_factor: int = 2,
+        num_query_heads: int = 4,
         dropout: float = 0.2,
     ) -> None:
         super().__init__()
 
         if input_dim <= 0 or embed_dim <= 0:
             raise ValueError("input_dim and embed_dim must be positive")
-        if num_temporal_blocks <= 0:
-            raise ValueError("num_temporal_blocks must be positive")
 
         self.layer_mixer = WavLMLayerMixer(num_layers=num_wavlm_layers)
         self.input_projection = nn.Sequential(
@@ -243,19 +182,9 @@ class MultiLevelAcousticEncoder(nn.Module):
             nn.Dropout(dropout),
             nn.LayerNorm(embed_dim),
         )
-        self.temporal_blocks = nn.ModuleList(
-            [
-                MultiScaleTemporalBlock(
-                    embed_dim=embed_dim,
-                    kernel_sizes=kernel_sizes,
-                    expansion_factor=expansion_factor,
-                    dropout=dropout,
-                )
-                for _ in range(num_temporal_blocks)
-            ]
-        )
-        self.pooling = AttentiveStatisticsPooling(
+        self.pooling = AcousticQueryPooling(
             embed_dim=embed_dim,
+            num_heads=num_query_heads,
             dropout=dropout,
         )
 
@@ -269,14 +198,11 @@ class MultiLevelAcousticEncoder(nn.Module):
         boolean_mask = validate_sequence_and_mask(mixed, mask, name="wavlm")
         sequence = apply_sequence_mask(self.input_projection(mixed), boolean_mask)
 
-        for block in self.temporal_blocks:
-            sequence = block(sequence, boolean_mask)
-
-        embedding, pooling_attention = self.pooling(sequence, boolean_mask)
+        pooled = self.pooling(sequence, boolean_mask)
 
         return AcousticEncoderOutput(
             sequence=sequence,
-            embedding=embedding,
+            embedding=pooled.embedding,
             layer_weights=layer_weights,
-            pooling_attention=pooling_attention,
+            query_embeddings=pooled.query_embeddings,
         )

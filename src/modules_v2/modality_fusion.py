@@ -26,20 +26,18 @@ class FusionOutput:
     query_attention: torch.Tensor | None = None
 
 
-class InteractionFusion(nn.Module):
-    """
-    Fuse pooled modalities through values, agreement, and disagreement.
-    """
+class ConcatenationFusion(nn.Module):
+    """Fuse pooled modalities through values, agreement, and disagreement."""
 
     def __init__(self, embed_dim: int = 128, dropout: float = 0.2) -> None:
         super().__init__()
 
         self.fusion = nn.Sequential(
-            nn.LayerNorm(4 * embed_dim),
-            nn.Linear(4 * embed_dim, 2 * embed_dim),
+            nn.LayerNorm(2 * embed_dim),
+            nn.Linear(2 * embed_dim, embed_dim),
             nn.GELU(),
             nn.Dropout(dropout),
-            nn.Linear(2 * embed_dim, embed_dim),
+            nn.Linear(embed_dim, embed_dim),
             nn.Dropout(dropout),
             nn.LayerNorm(embed_dim),
         )
@@ -56,21 +54,15 @@ class InteractionFusion(nn.Module):
             )
 
         interaction = torch.cat(
-            (
-                audio_embedding,
-                text_embedding,
-                audio_embedding * text_embedding,
-                torch.abs(audio_embedding - text_embedding),
-            ),
+            (audio_embedding, text_embedding),
             dim=-1,
         )
         return FusionOutput(embedding=self.fusion(interaction))
 
 
+# TODO: might remove this later
 class EmotionQueryFusion(nn.Module):
-    """
-    Use learned query slots to gather text-conditioned acoustic evidence.
-    """
+    """Use learned query slots to gather text-conditioned acoustic evidence."""
 
     def __init__(
         self,
@@ -173,9 +165,7 @@ class EmotionQueryFusion(nn.Module):
 
 
 class ReliabilityGate(nn.Module):
-    """
-    Predict per-utterance weights for audio, text, and fused classifiers.
-    """
+    """Predict per-utterance weights for audio, text, and fused classifiers."""
 
     def __init__(
         self,
@@ -184,11 +174,11 @@ class ReliabilityGate(nn.Module):
         dropout: float = 0.2,
     ) -> None:
         super().__init__()
-
         gate_hidden_dim = int(hidden_dim or embed_dim)
+
         self.network = nn.Sequential(
-            nn.LayerNorm(3 * embed_dim + 2),
-            nn.Linear(3 * embed_dim + 2, gate_hidden_dim),
+            nn.LayerNorm(3 * embed_dim),
+            nn.Linear(3 * embed_dim, gate_hidden_dim),
             nn.GELU(),
             nn.Dropout(dropout),
             nn.Linear(gate_hidden_dim, 3),
@@ -202,13 +192,11 @@ class ReliabilityGate(nn.Module):
         audio_present: torch.Tensor,
         text_present: torch.Tensor,
     ) -> torch.Tensor:
-        presence = torch.stack((audio_present, text_present), dim=-1)
         features = torch.cat(
             (
                 audio_embedding,
                 text_embedding,
                 fused_embedding,
-                presence.to(audio_embedding.dtype),
             ),
             dim=-1,
         )
@@ -225,9 +213,7 @@ class ReliabilityGate(nn.Module):
 
 
 class ModalityDropout(nn.Module):
-    """
-    Randomly hide complete modalities while ensuring one always remains.
-    """
+    """Randomly hide complete modalities while ensuring one always remains."""
 
     def __init__(
         self,

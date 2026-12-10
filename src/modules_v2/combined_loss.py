@@ -88,7 +88,8 @@ class MultimodalSERObjective(nn.Module):
     """
     Label-smoothed classification plus contrastive and branch supervision.
 
-    The default objective is: L = CE(final) + 0.10 * SupCon(fused) + 0.20 * (CE(audio) + CE(text))
+    The default objective is: L = CE(final) + 0.10 * SupCon(fused) +
+    0.20 * (CE(audio) + CE(text)) + 0.05 * CE(fused).
 
     Auxiliary classification is computed only for modalities retained after
     modality dropout. The v2 training loader supplies class-balanced batches.
@@ -100,6 +101,7 @@ class MultimodalSERObjective(nn.Module):
         label_smoothing: float = 0.1,
         contrastive_weight: float = 0.10,
         auxiliary_weight: float = 0.20,
+        fused_auxiliary_weight: float = 0.05,
         contrastive_temperature: float = 0.07,
         class_weights: torch.Tensor | None = None,
     ) -> None:
@@ -107,7 +109,11 @@ class MultimodalSERObjective(nn.Module):
 
         if not 0.0 <= label_smoothing < 1.0:
             raise ValueError("label_smoothing must be in [0, 1)")
-        if contrastive_weight < 0 or auxiliary_weight < 0:
+        if (
+            contrastive_weight < 0
+            or auxiliary_weight < 0
+            or fused_auxiliary_weight < 0
+        ):
             raise ValueError("Loss weights cannot be negative")
         if class_weights is not None:
             if class_weights.ndim != 1:
@@ -117,6 +123,7 @@ class MultimodalSERObjective(nn.Module):
         self.label_smoothing = float(label_smoothing)
         self.contrastive_weight = float(contrastive_weight)
         self.auxiliary_weight = float(auxiliary_weight)
+        self.fused_auxiliary_weight = float(fused_auxiliary_weight)
         self.register_buffer("class_weights", class_weights)
 
         self.contrastive = SupervisedContrastiveLoss(
@@ -170,10 +177,15 @@ class MultimodalSERObjective(nn.Module):
             targets,
             output.text_present,
         )
+        fused_auxiliary = self._classification_loss(
+            output.fused_logits,
+            targets,
+        )
         loss = (
             classification
             + self.contrastive_weight * supervised_contrastive
             + self.auxiliary_weight * (audio_auxiliary + text_auxiliary)
+            + self.fused_auxiliary_weight * fused_auxiliary
         )
 
         return SERLossOutput(
@@ -182,4 +194,5 @@ class MultimodalSERObjective(nn.Module):
             supervised_contrastive=supervised_contrastive,
             audio_auxiliary=audio_auxiliary,
             text_auxiliary=text_auxiliary,
+            fused_auxiliary=fused_auxiliary,
         )

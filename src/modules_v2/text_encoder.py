@@ -30,7 +30,7 @@ class TextEncoderOutput:
     attention: torch.Tensor
 
 
-class GatedTokenAttention(nn.Module):
+class GatedToken(nn.Module):
     """
     Learn token importance with multiplicative tanh/sigmoid gating.
     """
@@ -57,7 +57,7 @@ class GatedTokenAttention(nn.Module):
         return embedding, weights
 
 
-class TokenAttentiveTextEncoder(nn.Module):
+class GatedTextEncoder(nn.Module):
     """
     Project all contextual tokens and pool them instead of using only CLS.
     """
@@ -78,7 +78,7 @@ class TokenAttentiveTextEncoder(nn.Module):
             nn.Dropout(dropout),
             nn.LayerNorm(embed_dim),
         )
-        self.pooling = GatedTokenAttention(
+        self.pooling = GatedToken(
             embed_dim=embed_dim,
             hidden_dim=attention_hidden_dim,
         )
