@@ -7,7 +7,7 @@ import { StartMonitoringButton } from './StartMonitoringButton';
  * Locked Form #5 (Offset Poster — Glossy Obsidian-Jade Card over Neutral Carbon Background)
  */
 export function WelcomeCard({ onStart }) {
-  const { theme } = useApp();
+  const { theme, t } = useApp();
   const isDark = theme === 'dark';
 
   return (
@@ -31,7 +31,7 @@ export function WelcomeCard({ onStart }) {
 
       {/* Glossy Emerald-Rimmed Front Card */}
       <div
-        className="relative rounded-lg border p-9 flex flex-col items-center text-center gap-5"
+        className="relative rounded-lg border p-6 sm:p-9 flex flex-col items-center text-center gap-4 sm:gap-5"
         style={
           isDark
             ? {
@@ -66,18 +66,18 @@ export function WelcomeCard({ onStart }) {
           className="font-label text-[12px] font-semibold uppercase tracking-[0.18em]"
           style={{ color: isDark ? '#00E599' : '#059669' }}
         >
-          REAL-TIME MULTIMODAL SPEECH EMOTION RECOGNITION
+          {t.brandSubtitle}
         </span>
 
         <p
           className="font-body text-body-md max-w-md"
           style={{ color: isDark ? '#9BAFA7' : '#4C645A' }}
         >
-          Detecting Happy, Sad, Angry, and Neutral emotions from live voice and recorded calls.
+          {t.welcome.shortDesc}
         </p>
 
         <div className="pt-2 w-full flex justify-center">
-          <StartMonitoringButton onClick={onStart} label="START MONITORING" />
+          <StartMonitoringButton onClick={onStart} label={t.welcome.startBtn} />
         </div>
       </div>
     </div>

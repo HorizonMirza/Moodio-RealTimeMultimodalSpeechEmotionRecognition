@@ -4,7 +4,7 @@ import { WelcomeBackground } from '../components/welcome/WelcomeBackgrounds';
 import { MoodioLogo } from '../components/common/MoodioLogo';
 
 export function NotFoundPage() {
-  const { theme, navigateWithTransition } = useApp();
+  const { t, theme, navigateWithTransition } = useApp();
   const isDark = theme === 'dark';
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/404';
 
@@ -75,14 +75,16 @@ export function NotFoundPage() {
               className="font-label text-[13px] font-semibold uppercase tracking-[0.18em]"
               style={{ color: isDark ? '#FFFFFF' : '#0D1B15' }}
             >
-              PAGE NOT FOUND
+              {t.notFound.title}
             </span>
 
             <p
               className="font-body text-body-sm max-w-sm"
               style={{ color: isDark ? '#9BAFA7' : '#4C645A' }}
             >
-              The page <code className="font-mono px-1.5 py-0.5 rounded bg-black/20">{currentPath}</code> does not exist or has been moved.
+              {t.notFound.descPrefix}{' '}
+              <code className="font-mono px-1.5 py-0.5 rounded bg-black/20">{currentPath}</code>{' '}
+              {t.notFound.descSuffix}
             </p>
 
             <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5 w-full">
@@ -91,7 +93,7 @@ export function NotFoundPage() {
                 onClick={() => navigateWithTransition('welcome')}
                 className="glossy-emerald-btn px-6 py-2.5 rounded-md font-label text-label-md font-bold uppercase tracking-widest text-black cursor-pointer transition-all"
               >
-                BACK TO WELCOME
+                {t.notFound.backWelcome}
               </button>
               <button
                 type="button"
@@ -111,7 +113,7 @@ export function NotFoundPage() {
                       }
                 }
               >
-                OPEN APP
+                {t.notFound.openApp}
               </button>
             </div>
           </div>

@@ -48,6 +48,12 @@ export function LiveStreamPanel() {
       return undefined;
     }
 
+    // Mobile (< 1024px) hides USER & CUSTOMER SERVICE cameras — skip webcam capture on mobile
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      stopStream();
+      return undefined;
+    }
+
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       setCamError(true);
       return undefined;
@@ -80,13 +86,13 @@ export function LiveStreamPanel() {
     'bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35';
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* 1. USER Slot — Same Split Header Bar in both Standby & Live */}
+    <div className="flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
+      {/* 1. USER Slot — Desktop only (hidden on mobile phones) */}
       <div
         data-video-slot="user-webcam"
-        className={`relative flex-1 min-h-0 rounded-2xl ${surface} ${
+        className={`hidden lg:flex relative flex-1 min-h-0 rounded-2xl ${surface} ${
           isAngry ? 'border-light-alert dark:border-dark-alert' : isRecording ? 'border-mint-flat' : ''
-        } flex flex-col transition-colors overflow-hidden`}
+        } flex-col transition-colors overflow-hidden`}
         style={{ borderRadius: '10px' }}
       >
         <div
@@ -106,7 +112,7 @@ export function LiveStreamPanel() {
                   videocam_off
                 </span>
                 <span className="font-mono text-[10px] uppercase tracking-wider text-black dark:text-white">
-                  CAMERA UNAVAILABLE
+                  {t.left.cameraUnavailable}
                 </span>
               </div>
             ) : (
@@ -129,12 +135,12 @@ export function LiveStreamPanel() {
         </div>
       </div>
 
-      {/* 2. CUSTOMER SERVICE Slot — Same Split Header Bar in both Standby & Live */}
+      {/* 2. CUSTOMER SERVICE Slot — Desktop only (hidden on mobile phones) */}
       <div
         data-video-slot="cs-agent-dummy"
-        className={`relative flex-1 min-h-0 rounded-2xl ${surface} ${
+        className={`hidden lg:flex relative flex-1 min-h-0 rounded-2xl ${surface} ${
           isRecording ? 'border-mint-flat' : ''
-        } flex flex-col transition-colors overflow-hidden`}
+        } flex-col transition-colors overflow-hidden`}
         style={{ borderRadius: '10px' }}
       >
         <div
@@ -174,7 +180,7 @@ export function LiveStreamPanel() {
         }}
       >
         <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
-          AUDIO CONFIGURATION
+          {t.left.audioConfig}
         </span>
 
         <div

@@ -68,16 +68,16 @@ export function TopBar() {
     'tb-hover-5 h-8 rounded-full border border-light-hairline dark:border-mint-flat/40 bg-light-elevated dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
 
   return (
-    <div className="px-page-margin pt-3 shrink-0">
-      <div className="relative h-14 px-5 rounded-full bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35 grid grid-cols-3 items-center gap-3 transition-colors duration-200">
+    <div className="px-3 sm:px-page-margin pt-3 shrink-0">
+      <div className="relative h-12 sm:h-14 px-3 sm:px-5 rounded-full bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35 grid grid-cols-3 items-center gap-2 sm:gap-3 transition-colors duration-200">
         {/* Left: Logo Only */}
         <div className="flex items-center justify-start">
           <button
             type="button"
             onClick={() => navigateWithTransition('welcome')}
             className="tb-hover-5 w-9 h-9 rounded-full inline-flex items-center justify-center border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-black dark:text-white cursor-pointer transition-all duration-150"
-            title="Back to Welcome"
-            aria-label="Back to Welcome"
+            title={t.topbar.backWelcome}
+            aria-label={t.topbar.backWelcome}
           >
             <MoodioLogo size={20} useCurrentColor />
           </button>
@@ -96,12 +96,12 @@ export function TopBar() {
         </div>
 
         {/* Right: Sound -> Dark/Light -> ID/EN (Zero Glow) */}
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={toggleMute}
-            aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
-            title={isMuted ? 'Unmute' : 'Mute'}
+            aria-label={isMuted ? t.topbar.unmute : t.topbar.mute}
+            title={isMuted ? t.topbar.unmute : t.topbar.mute}
             className={`w-8 ${iconBtnClass}`}
           >
             {isMuted ? <MuteIcon /> : <SoundActiveIcon />}
@@ -111,7 +111,7 @@ export function TopBar() {
             type="button"
             onClick={switchThemeWithTransition}
             aria-label="Toggle Light/Dark Mode"
-            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={isDark ? t.topbar.switchLight : t.topbar.switchDark}
             className={`w-8 ${iconBtnClass}`}
           >
             <ThemeIcon isDark={isDark} />
@@ -121,7 +121,7 @@ export function TopBar() {
             type="button"
             onClick={switchLangWithTransition}
             aria-label="Switch Language"
-            title={lang === 'en' ? 'Switch to Indonesian (ID)' : 'Switch to English (EN)'}
+            title={t.topbar.switchLang}
             className={`px-2.5 gap-1.5 ${iconBtnClass}`}
           >
             <GlobeIcon />

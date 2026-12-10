@@ -23,10 +23,18 @@
   html,
   body,
   #root {
-    height: 100vh;
-    max-height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
     font-family: var(--m-font-ui);
+  }
+
+  @media (min-width: 1024px) {
+    html,
+    body,
+    #root {
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+    }
   }
 }
 
@@ -192,12 +200,12 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #142922;
-  border-radius: 2px;
+  background: var(--p-border, #142922);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #1e3f33;
+  background: var(--p-accent, #1e3f33);
 }
 
 /* Welcome Page Background & Button Hover Animations */

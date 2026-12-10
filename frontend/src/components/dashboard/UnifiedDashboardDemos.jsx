@@ -15,8 +15,8 @@ function CurrentEmotionCard() {
 
   return (
     <div
-      className={`w-full rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
-      style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
+      className={`w-full min-h-[210px] lg:min-h-0 rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
+      style={{ borderRadius: '10px', height: 'var(--top-row-h, auto)' }}
     >
       <div
         className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
@@ -35,15 +35,15 @@ function CurrentEmotionCard() {
           return (
             <div
               key={em}
-              className="px-3.5 rounded-lg border flex items-center gap-3.5 transition-colors"
+              className="px-3 sm:px-3.5 py-1.5 lg:py-0 rounded-lg border flex items-center gap-3 sm:gap-3.5 transition-colors"
               style={{
                 backgroundColor: isDom ? ec.soft : 'var(--p-inner)',
                 borderColor: isDom ? ec.border : 'var(--p-border)',
               }}
             >
-              <div className="w-24 shrink-0 flex items-center gap-2">
+              <div className="w-20 sm:w-24 shrink-0 flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: ec.color }} />
-                <span className="font-body text-[13.5px] font-semibold text-black dark:text-white">
+                <span className="font-body text-[13px] sm:text-[13.5px] font-semibold text-black dark:text-white">
                   {em}
                 </span>
               </div>
@@ -54,7 +54,7 @@ function CurrentEmotionCard() {
                 />
               </div>
               <span
-                className="w-11 text-right font-mono text-[13.5px] font-bold tabular-nums shrink-0"
+                className="w-10 sm:w-11 text-right font-mono text-[13px] sm:text-[13.5px] font-bold tabular-nums shrink-0"
                 style={{ color: ec.color }}
               >
                 {pct}%
@@ -68,8 +68,9 @@ function CurrentEmotionCard() {
 }
 
 function CountersCard() {
-  const { t, theme, counters, currentEmotion } = useApp();
+  const { t, theme, liveStatus, counters, currentEmotion } = useApp();
   const isDark = theme === 'dark';
+  const isRecording = liveStatus === 'recording';
 
   const items = [
     { key: 'Happy', label: 'HAPPY', count: counters.Happy },
@@ -80,8 +81,8 @@ function CountersCard() {
 
   return (
     <div
-      className={`w-full rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
-      style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
+      className={`w-full min-h-[190px] lg:min-h-0 rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
+      style={{ borderRadius: '10px', height: 'var(--top-row-h, auto)' }}
     >
       <div
         className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
@@ -94,19 +95,19 @@ function CountersCard() {
 
       <div className="flex-1 min-h-0 p-3 grid grid-cols-2 grid-rows-2 gap-2">
         {items.map((item) => {
-          const isDom = currentEmotion.label === item.key && item.count > 0;
+          const isDom = isRecording && currentEmotion.label === item.key && item.count > 0;
           const ec = getEmotionColor(item.key, isDark);
           return (
             <div
               key={item.key}
-              className="rounded-lg border flex flex-col items-center justify-center text-center p-2 transition-colors"
+              className="rounded-lg border flex flex-col items-center justify-center text-center p-2.5 transition-colors"
               style={{
                 backgroundColor: isDom ? ec.soft : 'var(--p-inner)',
                 borderColor: isDom ? ec.border : 'var(--p-border)',
               }}
             >
               <span
-                className="font-mono text-[28px] font-bold leading-none tabular-nums"
+                className="font-mono text-[26px] sm:text-[28px] font-bold leading-none tabular-nums"
                 style={{ color: item.count === 0 ? 'var(--p-muted)' : ec.color }}
               >
                 {String(item.count).padStart(2, '0')}
@@ -136,7 +137,7 @@ function UnifiedTranscriptPanel() {
 
   return (
     <div
-      className={`flex-1 min-h-0 rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
+      className={`flex-1 min-h-[300px] max-h-[460px] lg:min-h-0 lg:max-h-none rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
       style={{ borderRadius: '10px' }}
     >
       <div
@@ -167,7 +168,7 @@ function UnifiedTranscriptPanel() {
       </div>
 
       {transcripts.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 px-6">
+        <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 px-6 py-8">
           <span className="material-symbols-outlined text-headline-md text-light-text-mint dark:text-mint-flat">
             graphic_eq
           </span>
@@ -176,7 +177,7 @@ function UnifiedTranscriptPanel() {
           </p>
         </div>
       ) : (
-        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-2">
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-3.5 flex flex-col gap-2">
           {transcripts.map((entry, idx) => {
             const ec = getEmotionColor(entry.emotion, isDark);
             return (
@@ -189,24 +190,24 @@ function UnifiedTranscriptPanel() {
                 }}
               >
                 <div
-                  className="w-24 shrink-0 px-2.5 py-2 flex flex-col items-center justify-center text-center border-r"
+                  className="w-20 sm:w-24 shrink-0 px-2 sm:px-2.5 py-2 flex flex-col items-center justify-center text-center border-r"
                   style={{ backgroundColor: ec.soft, borderColor: 'var(--p-border)' }}
                 >
-                  <span className="font-mono text-[10px] font-bold uppercase" style={{ color: ec.color }}>
+                  <span className="font-mono text-[9.5px] sm:text-[10px] font-bold uppercase" style={{ color: ec.color }}>
                     {entry.emotion}
                   </span>
                   <span
-                    className="font-mono text-[13px] font-bold tabular-nums leading-tight"
+                    className="font-mono text-[12px] sm:text-[13px] font-bold tabular-nums leading-tight"
                     style={{ color: ec.color }}
                   >
                     {Math.round(entry.confidence * 100)}%
                   </span>
-                  <span className="font-mono text-[9px] text-light-text-muted dark:text-dark-text-muted tabular-nums mt-0.5">
+                  <span className="font-mono text-[8.5px] sm:text-[9px] text-light-text-muted dark:text-dark-text-muted tabular-nums mt-0.5">
                     {entry.timestamp}
                   </span>
                 </div>
-                <div className="flex-1 px-3.5 py-2.5 flex items-center">
-                  <p className="font-body text-[13px] leading-snug text-black dark:text-white">
+                <div className="flex-1 px-3 sm:px-3.5 py-2 sm:py-2.5 flex items-center">
+                  <p className="font-body text-[12.5px] sm:text-[13px] leading-snug text-black dark:text-white">
                     {entry.text}
                   </p>
                 </div>
@@ -220,23 +221,23 @@ function UnifiedTranscriptPanel() {
 }
 
 /**
- * Locked Final Layout #10:
- * - Left (4 cols): Wider Cinema Video slots (USER + CUSTOMER SERVICE) + AUDIO CONFIGURATION + START MIC
- * - Right (8 cols): Top row CURRENT EMOTION (7) + EMOTION LABEL COUNTERS (5), Bottom row Unified LIVE TRANSCRIPT + EXPORT EXCEL
+ * Locked Final Responsive Layout #10:
+ * - Desktop (lg+): Fixed 100vh, 4-Col Cinema Videos + Controls left, 8-Col Analytics & Live Transcript right
+ * - Mobile (< lg): Smooth scroll, cameras hidden cleanly, Audio Config + Start Mic -> Emotion -> Counters -> Transcript
  */
 export function UnifiedDashboardLayout() {
   return (
-    <main className="flex-1 min-h-0 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
-      <section className="lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+    <main className="flex-1 min-h-0 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:overflow-hidden">
+      <section className="lg:col-span-4 flex flex-col gap-3 min-h-0 lg:overflow-hidden">
         <LiveStreamPanel />
       </section>
 
-      <section className="lg:col-span-8 flex flex-col gap-3 min-h-0 overflow-hidden">
-        <div className="grid grid-cols-12 gap-3 shrink-0">
-          <div className="col-span-7">
+      <section className="lg:col-span-8 flex flex-col gap-3 min-h-0 lg:overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 shrink-0">
+          <div className="sm:col-span-7">
             <CurrentEmotionCard />
           </div>
-          <div className="col-span-5">
+          <div className="sm:col-span-5">
             <CountersCard />
           </div>
         </div>

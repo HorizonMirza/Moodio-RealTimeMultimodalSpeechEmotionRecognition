@@ -28,14 +28,15 @@ export function buildMoodioExcelFilename(date = new Date()) {
   return `Moodio - ${hh}.${mm} - ${day} ${month} ${year}.xlsx`;
 }
 
+// High-contrast bright pastel fills + deep dark readable text (WCAG AAA/AA+)
 const EMOTION_EXCEL_STYLE = {
-  Happy: { fill: 'E0F2FE', text: '0369A1' },
-  Sad: { fill: 'FEF9C3', text: 'A16207' },
-  Angry: { fill: 'FFE4E6', text: 'BE123C' },
-  Neutral: { fill: 'D1FAE5', text: '047857' },
+  Happy: { fill: 'BAE6FD', text: '075985' },
+  Sad: { fill: 'FEF08A', text: '713F12' },
+  Angry: { fill: 'FECDD3', text: '9F1239' },
+  Neutral: { fill: 'A7F3D0', text: '065F46' },
 };
 
-function thinBorder(color = 'CBD5E1') {
+function allBorders(color = '000000') {
   return {
     top: { style: 'thin', color: { argb: color } },
     left: { style: 'thin', color: { argb: color } },
@@ -65,10 +66,11 @@ function computeStats(logs) {
 }
 
 /**
- * Locked Excel Export (#5 KPI Summary + Detailed Event Log)
- * - Auto-sized wide TRANSCRIPT column so every utterance fits cleanly on 1 single line
- * - Wide NO / TIME / EMOTION / CONFIDENCE columns so AutoFilter arrows never overlap headers
- * - True numeric percentage formatting (zero green warning triangles in Excel)
+ * Locked Final Excel Export (#1 Bright Emerald Mint — High Contrast):
+ * - Font: Times New Roman throughout
+ * - All Borders (crisp black #000000) on every cell
+ * - Bright emerald/mint palette with high-contrast text (every single word crystal clear)
+ * - Auto-sized wide columns so AutoFilter arrows never clip headers and transcripts stay on 1 full line
  */
 export async function exportEventLogsToExcel(eventLogs) {
   if (!eventLogs || eventLogs.length === 0) return;
@@ -86,54 +88,58 @@ export async function exportEventLogsToExcel(eventLogs) {
     views: [{ showGridLines: true }],
   });
 
-  // Compute dynamic transcript width so every row stays on 1 clean single line
   const maxTranscriptLen = eventLogs.reduce(
     (max, r) => Math.max(max, String(r.transcript || '').length),
     0
   );
-  const transcriptWidth = Math.max(92, Math.min(160, maxTranscriptLen + 10));
+  const transcriptWidth = Math.max(96, Math.min(170, maxTranscriptLen + 14));
 
   ws.columns = [
-    { key: 'no', width: 10 },
-    { key: 'time', width: 16 },
-    { key: 'emotion', width: 18 },
-    { key: 'conf', width: 18 },
+    { key: 'no', width: 12 },
+    { key: 'time', width: 18 },
+    { key: 'emotion', width: 20 },
+    { key: 'conf', width: 20 },
     { key: 'transcript', width: transcriptWidth },
   ];
 
-  // Row 1: Title Banner
+  const FONT = 'Times New Roman';
+  const BORDER = allBorders('000000');
+
+  // Row 1: Bright Emerald Title Banner (High-contrast white on vivid #059669)
   ws.mergeCells('A1:E1');
   const titleCell = ws.getCell('A1');
   titleCell.value = 'MOODIO — KPI SUMMARY & EVENT LOG';
-  titleCell.font = { name: 'Calibri', size: 14, bold: true, color: { argb: 'FFFFFF' } };
-  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '0F172A' } };
+  titleCell.font = { name: FONT, size: 14, bold: true, color: { argb: 'FFFFFF' } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '059669' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
   ws.getRow(1).height = 32;
+  for (let c = 1; c <= 5; c += 1) ws.getCell(1, c).border = BORDER;
 
-  // Row 2: Export Timestamp Sub-Banner
+  // Row 2: Bright Mint Timestamp Sub-Banner (Deep dark green text for maximum legibility)
   ws.mergeCells('A2:E2');
   const subCell = ws.getCell('A2');
   subCell.value = `Exported: ${exportedLabel}`;
-  subCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: '065F46' } };
-  subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'ECFDF5' } };
+  subCell.font = { name: FONT, size: 11, italic: true, bold: true, color: { argb: '064E3B' } };
+  subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'D1FAE5' } };
   subCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-  ws.getRow(2).height = 22;
+  ws.getRow(2).height = 24;
+  for (let c = 1; c <= 5; c += 1) ws.getCell(2, c).border = BORDER;
 
-  // Row 3: Blank spacer
+  // Row 3: Spacer
   ws.getRow(3).height = 10;
 
-  // Row 4: KPI Header Row
+  // Row 4: KPI Header Row (Bright mint fill + pure black bold text)
   const kpiHeaders = ws.getRow(4);
   kpiHeaders.values = ['TOTAL', 'DOMINANT', 'AVG CONF.', 'HAPPY / SAD', 'ANGRY / NEUTRAL'];
-  kpiHeaders.height = 22;
+  kpiHeaders.height = 24;
   kpiHeaders.eachCell((c) => {
-    c.font = { name: 'Calibri', size: 9.5, bold: true, color: { argb: '475569' } };
-    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'F1F5F9' } };
+    c.font = { name: FONT, size: 11, bold: true, color: { argb: '000000' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'A7F3D0' } };
     c.alignment = { horizontal: 'center', vertical: 'middle' };
-    c.border = thinBorder('94A3B8');
+    c.border = BORDER;
   });
 
-  // Row 5: KPI Value Row
+  // Row 5: KPI Value Row (Pure white fill + deep emerald bold text)
   const kpiVals = ws.getRow(5);
   kpiVals.values = [
     stats.total,
@@ -144,35 +150,35 @@ export async function exportEventLogsToExcel(eventLogs) {
   ];
   kpiVals.height = 28;
   kpiVals.eachCell((c, colNum) => {
-    c.font = { name: 'Calibri', size: 12, bold: true, color: { argb: '059669' } };
+    c.font = { name: FONT, size: 12, bold: true, color: { argb: '065F46' } };
     c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF' } };
     c.alignment = { horizontal: 'center', vertical: 'middle' };
-    c.border = thinBorder('94A3B8');
+    c.border = BORDER;
     if (colNum === 3) {
       c.numFmt = '0%';
     }
   });
 
-  // Row 6: Blank spacer
+  // Row 6: Spacer
   ws.getRow(6).height = 12;
 
-  // Row 7: Event Log Table Header
+  // Row 7: Event Log Table Header (Vivid emerald #059669 + crisp white bold text)
   const headerRowIdx = 7;
   const headerRow = ws.getRow(headerRowIdx);
   headerRow.values = ['NO', 'TIME', 'EMOTION', 'CONFIDENCE', 'TRANSCRIPT'];
   headerRow.height = 28;
   headerRow.eachCell((cell, colNum) => {
-    cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFF' } };
+    cell.font = { name: FONT, size: 11, bold: true, color: { argb: 'FFFFFF' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '059669' } };
     cell.alignment = {
       vertical: 'middle',
       horizontal: colNum === 5 ? 'left' : 'center',
       indent: colNum === 5 ? 1 : 0,
     };
-    cell.border = thinBorder('047857');
+    cell.border = BORDER;
   });
 
-  // Data Rows (Single-Line Full Width)
+  // Data Rows (Times New Roman + All Borders + Single-Line Full Width)
   eventLogs.forEach((row, idx) => {
     const rIdx = headerRowIdx + 1 + idx;
     const r = ws.getRow(rIdx);
@@ -182,15 +188,12 @@ export async function exportEventLogsToExcel(eventLogs) {
     r.values = [idx + 1, row.timestamp, row.emotion.toUpperCase(), confNum, row.transcript];
     r.height = 26;
 
-    const isZebra = idx % 2 === 1;
+    const baseFill = idx % 2 === 1 ? 'ECFDF5' : 'FFFFFF';
 
     r.eachCell((cell, colNum) => {
-      cell.font = { name: 'Calibri', size: 11, color: { argb: '0F172A' } };
-      cell.border = thinBorder('CBD5E1');
-
-      if (isZebra) {
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'F8FAFC' } };
-      }
+      cell.font = { name: FONT, size: 11, color: { argb: '000000' } };
+      cell.border = BORDER;
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: baseFill } };
 
       if (colNum === 5) {
         cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1, wrapText: false };
@@ -199,18 +202,17 @@ export async function exportEventLogsToExcel(eventLogs) {
       }
 
       if (colNum === 3) {
-        cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: es.text } };
+        cell.font = { name: FONT, size: 11, bold: true, color: { argb: es.text } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: es.fill } };
       }
 
       if (colNum === 4) {
         cell.numFmt = '0%';
-        cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: es.text } };
+        cell.font = { name: FONT, size: 11, bold: true, color: { argb: es.text } };
       }
     });
   });
 
-  // AutoFilter & Freeze Header Row
   ws.autoFilter = {
     from: { row: headerRowIdx, column: 1 },
     to: { row: headerRowIdx + eventLogs.length, column: 5 },

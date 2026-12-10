@@ -276,14 +276,17 @@ export function AppProvider({ children }) {
       }
     };
 
-    const initialTimeout = setTimeout(pushNextUtterance, 700);
-    const intervalId = setInterval(pushNextUtterance, 3200);
+    const parsedSec = parseFloat(settings.slidingWindow);
+    const windowMs = Number.isFinite(parsedSec) && parsedSec > 0 ? Math.round(parsedSec * 1000) : 1000;
+
+    const initialTimeout = setTimeout(pushNextUtterance, Math.min(windowMs, 500));
+    const intervalId = setInterval(pushNextUtterance, windowMs);
 
     return () => {
       clearTimeout(initialTimeout);
       clearInterval(intervalId);
     };
-  }, [liveStatus, settings.confidenceThreshold, settings.csDummyAutoResponse]);
+  }, [liveStatus, settings.slidingWindow, settings.confidenceThreshold, settings.csDummyAutoResponse]);
 
   const resetSession = () => {
     setLiveStatus('idle');
