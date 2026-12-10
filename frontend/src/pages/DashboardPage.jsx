@@ -23,7 +23,7 @@ export function DashboardPage() {
 
         {/* Swiss Borderless Hairline 3-Column Fixed Grid */}
         <main className="flex-1 min-h-0 mt-2.5 border-t border-light-hairline dark:border-[#19201E] grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-light-hairline dark:divide-[#19201E] overflow-hidden">
-          {/* Left Column */}
+          {/* Left Column (#6 Expandable Accordion Settings) */}
           <section className="lg:col-span-3 p-3 flex flex-col gap-2.5 min-h-0 overflow-hidden">
             <LiveStreamPanel />
           </section>
