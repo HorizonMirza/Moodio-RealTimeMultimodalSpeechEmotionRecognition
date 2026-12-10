@@ -89,12 +89,7 @@ export function TopBar() {
             MOODIO
           </span>
           <span
-            className="hidden md:inline font-mono text-[10px] font-semibold uppercase tracking-[0.16em] mt-1 truncate max-w-full bg-clip-text text-transparent"
-            style={{
-              backgroundImage: isDark
-                ? 'linear-gradient(90deg, #00E599 0%, #C9FFEA 50%, #00E599 100%)'
-                : 'linear-gradient(90deg, #0B4F38 0%, #00A86B 50%, #0B4F38 100%)',
-            }}
+            className="topbar-subtitle hidden md:inline font-mono text-[10px] font-semibold uppercase tracking-[0.16em] mt-1 truncate max-w-full"
           >
             {t.brandSubtitle}
           </span>

@@ -719,4 +719,73 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
 .dark [data-dash-theme='10'] article .bg-dark-canvas { background: #0a0a0c !important; border-color: #1c1c20 !important; }
 .dark [data-dash-theme='10'] button.bg-mint-flat { background: #e6f2ed !important; color: #000000 !important; border-color: #e6f2ed !important; }
 
+/* === DUAL-MODE PALETTE SYSTEM (OVERRIDES HARSH BLACK/WHITE IN BOTH DARK & LIGHT) === */
+[data-palette-root] {
+  background-color: var(--p-canvas) !important;
+  color: var(--p-text) !important;
+}
+
+[data-palette-root] main {
+  border-color: var(--p-border) !important;
+}
+
+[data-palette-root] main > section {
+  border-color: var(--p-border) !important;
+}
+
+/* Primary Cards & TopBar Pill */
+[data-palette-root] .rounded-2xl,
+[data-palette-root] .rounded-full.grid-cols-3 {
+  background-color: var(--p-card) !important;
+  border-color: var(--p-border) !important;
+  box-shadow: none !important;
+}
+
+/* Inner Sub-Cards (Counter Tiles, Transcript Items, Select, Pill Tracks) */
+[data-palette-root] .rounded-xl,
+[data-palette-root] select,
+[data-palette-root] thead {
+  background-color: var(--p-inner) !important;
+  border-color: var(--p-border) !important;
+}
+
+/* Primary CTA & Active Pills */
+[data-palette-root] .bg-mint-flat {
+  background-color: var(--p-accent) !important;
+  border-color: var(--p-accent) !important;
+  color: var(--p-accent-text) !important;
+}
+
+[data-palette-root] .text-mint-flat,
+[data-palette-root] .dark\:text-mint-flat,
+[data-palette-root] .text-light-text-mint {
+  color: var(--p-accent) !important;
+}
+
+[data-palette-root] .text-dark-text-muted,
+[data-palette-root] .text-light-text-muted {
+  color: var(--p-muted) !important;
+}
+
+[data-palette-root] .text-dark-text-primary,
+[data-palette-root] .text-light-text-primary,
+[data-palette-root] .dark\:text-white,
+[data-palette-root] .text-black {
+  color: var(--p-text) !important;
+}
+
+/* Keep solid accent buttons legible */
+[data-palette-root] button.bg-mint-flat,
+[data-palette-root] button.bg-mint-flat span {
+  color: var(--p-accent-text) !important;
+}
+
+/* Clean non-gradient solid subtitle on TopBar */
+[data-palette-root] .topbar-subtitle {
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: var(--p-accent) !important;
+}
+
 

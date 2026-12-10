@@ -7,7 +7,7 @@ import { RightPanelDemo } from '../components/right-panel/RightPanelDemo';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
- * Final Dashboard Layout: #5 Borderless Hairline Grid — Fixed 100vh (Zero Page Scroll)
+ * Final Dashboard Layout: #5 Borderless Hairline Grid — Fixed 100vh + Palette #9
  */
 export function DashboardPage() {
   const { activeModal } = useApp();
@@ -15,6 +15,7 @@ export function DashboardPage() {
   return (
     <div
       data-dash-theme="5"
+      data-palette-root="true"
       className="relative h-screen max-h-screen overflow-hidden flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary transition-colors duration-200"
     >
       <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">

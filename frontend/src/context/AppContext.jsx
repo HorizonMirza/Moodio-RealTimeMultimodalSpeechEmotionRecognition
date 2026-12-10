@@ -9,6 +9,7 @@ import {
 import { playButtonSound } from '../utils/soundEngine';
 import { GREEN_THEMES } from '../data/greenThemes';
 import { FONT_PRESETS } from '../data/styleDemos';
+import { COLOR_PALETTES } from '../data/colorPalettes';
 
 const AppContext = createContext(null);
 
@@ -34,6 +35,7 @@ export function AppProvider({ children }) {
   const [mode, setMode] = useState('live'); // 'live' | 'offline'
   const [theme, setTheme] = useState('dark'); // 'dark' | 'light'
   const [greenThemeId, setGreenThemeId] = useState(2); // Locked to #2 Electric Jade Luxe
+  const [paletteId, setPaletteId] = useState(9); // Locked to #9 Neutral Carbon & Pure Off-White
   const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
   const [fontPresetId, setFontPresetId] = useState(10); // Locked to #10 DM Sans
   const [activeTransition, setActiveTransition] = useState(null);
@@ -146,6 +148,22 @@ export function AppProvider({ children }) {
     const preset = FONT_PRESETS.find((f) => f.id === fontPresetId) || FONT_PRESETS[0];
     document.documentElement.style.setProperty('--m-font-ui', preset.family);
   }, [fontPresetId]);
+
+  // Sync curated Dual-Mode (Dark + Light) palette CSS variables
+  useEffect(() => {
+    const pal = COLOR_PALETTES.find((p) => p.id === paletteId) || COLOR_PALETTES[0];
+    const modeVars = theme === 'dark' ? pal.dark : pal.light;
+    const root = document.documentElement;
+    root.style.setProperty('--p-canvas', modeVars.canvas);
+    root.style.setProperty('--p-card', modeVars.card);
+    root.style.setProperty('--p-inner', modeVars.inner);
+    root.style.setProperty('--p-border', modeVars.border);
+    root.style.setProperty('--p-text', modeVars.text);
+    root.style.setProperty('--p-muted', modeVars.muted);
+    root.style.setProperty('--p-accent', modeVars.accent);
+    root.style.setProperty('--p-accent-soft', modeVars.accentSoft);
+    root.style.setProperty('--p-accent-text', modeVars.accentText);
+  }, [paletteId, theme]);
 
   // Sync dark class on <html>
   useEffect(() => {
@@ -420,6 +438,8 @@ export function AppProvider({ children }) {
       switchBodyClass,
       greenThemeId,
       setGreenThemeId,
+      paletteId,
+      setPaletteId,
       rimStyle,
       setRimStyle,
       fontPresetId,
@@ -462,6 +482,7 @@ export function AppProvider({ children }) {
       activeSwitchAnim,
       switchBodyClass,
       greenThemeId,
+      paletteId,
       rimStyle,
       fontPresetId,
       activeTransition,
