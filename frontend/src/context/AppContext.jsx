@@ -37,6 +37,8 @@ export function AppProvider({ children }) {
   const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
   const [fontPresetId, setFontPresetId] = useState(10); // Locked to #10 DM Sans
   const [activeTransition, setActiveTransition] = useState(null);
+  const [activeSwitchAnim, setActiveSwitchAnim] = useState(null);
+  const [switchBodyClass, setSwitchBodyClass] = useState('');
   const [lang, setLang] = useState('en'); // 'en' | 'id'
   const [isMuted, setIsMuted] = useState(false);
   const [soundPreset, setSoundPreset] = useState(1);
@@ -158,6 +160,21 @@ export function AppProvider({ children }) {
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const toggleLang = () => setLang((prev) => (prev === 'en' ? 'id' : 'en'));
   const toggleMute = () => setIsMuted((prev) => !prev);
+
+  // Dark <-> Light: Locked to #8 Emerald Flash Glint
+  const switchThemeWithTransition = () => {
+    setActiveSwitchAnim({ key: Date.now() });
+    setTimeout(() => toggleTheme(), 180);
+    setTimeout(() => setActiveSwitchAnim(null), 560);
+  };
+
+  // EN <-> ID: Locked to #7 Subtle Scale Pulse
+  const switchLangWithTransition = () => {
+    setSwitchBodyClass('');
+    requestAnimationFrame(() => setSwitchBodyClass('sw-scale-body'));
+    setTimeout(() => toggleLang(), 160);
+    setTimeout(() => setSwitchBodyClass(''), 500);
+  };
 
   // Live timer
   useEffect(() => {
@@ -398,8 +415,12 @@ export function AppProvider({ children }) {
       t: translations[lang],
       lang,
       toggleLang,
+      switchLangWithTransition,
       theme,
       toggleTheme,
+      switchThemeWithTransition,
+      activeSwitchAnim,
+      switchBodyClass,
       greenThemeId,
       setGreenThemeId,
       rimStyle,
@@ -441,6 +462,8 @@ export function AppProvider({ children }) {
     [
       lang,
       theme,
+      activeSwitchAnim,
+      switchBodyClass,
       greenThemeId,
       rimStyle,
       fontPresetId,

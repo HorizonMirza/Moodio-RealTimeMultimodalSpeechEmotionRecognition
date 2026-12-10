@@ -17,7 +17,7 @@ export function DashboardPage() {
   const { t, mode, activeModal, setActiveModal } = useApp();
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary overflow-x-hidden">
+    <div className="relative min-h-screen flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary overflow-x-hidden transition-colors duration-200">
       {/* Subtle glossy ambient emerald glow in dark mode */}
       <div className="pointer-events-none fixed inset-0 hidden dark:block overflow-hidden" aria-hidden="true">
         <div
