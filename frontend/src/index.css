@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-shadow: none !important;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100vh;
+  }
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.bg-tech-grid {
+  background-image: linear-gradient(to right, rgba(94, 190, 151, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(94, 190, 151, 0.12) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Flat minimalist custom range input */
+input[type='range'].moodio-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type='range'].moodio-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+}
+
+input[type='range'].moodio-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #5ebe97;
+  border: 2px solid #000000;
+  margin-top: -5px;
+}
+
+/* Flat scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #142922;
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #1e3f33;
+}

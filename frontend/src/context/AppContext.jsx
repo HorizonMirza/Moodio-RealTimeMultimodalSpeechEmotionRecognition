@@ -1,0 +1,366 @@
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { translations } from '../i18n/translations';
+import {
+  AUDIO_DEVICES,
+  DEFAULT_SAMPLE_FILE,
+  LIVE_SIMULATION_SCRIPT,
+  OFFLINE_BATCH_SEGMENTS,
+} from '../data/mockSession';
+
+const AppContext = createContext(null);
+
+const INITIAL_COUNTERS = { Happy: 0, Sad: 0, Angry: 0, Neutral: 0 };
+const INITIAL_PROBS = { Happy: 0, Sad: 0, Angry: 0, Neutral: 0 };
+
+function formatNowTime() {
+  const d = new Date();
+  return d.toTimeString().slice(0, 8);
+}
+
+export function AppProvider({ children }) {
+  const [screen, setScreen] = useState('welcome'); // 'welcome' | 'initializing' | 'dashboard'
+  const [mode, setMode] = useState('live'); // 'live' | 'offline'
+  const [theme, setTheme] = useState('dark'); // 'dark' | 'light'
+  const [lang, setLang] = useState('en'); // 'en' | 'id'
+  const [isMuted, setIsMuted] = useState(false);
+
+  // Live session state
+  const [liveStatus, setLiveStatus] = useState('idle'); // 'idle' | 'recording'
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  // Offline upload state
+  const [offlineStatus, setOfflineStatus] = useState('ready'); // 'empty' | 'ready' | 'processing' | 'done'
+  const [selectedFile, setSelectedFile] = useState(DEFAULT_SAMPLE_FILE);
+  const [batchProgress, setBatchProgress] = useState({
+    percent: 0,
+    currentSegment: 0,
+    totalSegments: OFFLINE_BATCH_SEGMENTS.length,
+    etaSeconds: 0,
+  });
+
+  // Telemetry & inference display state (4 emotions: Happy, Sad, Angry, Neutral)
+  const [currentEmotion, setCurrentEmotion] = useState({
+    label: null,
+    confidence: 0,
+    probabilities: INITIAL_PROBS,
+  });
+  const [transcripts, setTranscripts] = useState([]);
+  const [eventLogs, setEventLogs] = useState([]);
+  const [counters, setCounters] = useState(INITIAL_COUNTERS);
+
+  // Settings
+  const [settings, setSettings] = useState({
+    audioInput: AUDIO_DEVICES[0],
+    slidingWindow: '3.0s',
+    confidenceThreshold: 0.75,
+    csDummyAutoResponse: true,
+  });
+
+  // Modals
+  const [activeModal, setActiveModal] = useState(null); // null | 'settings' | 'summary' | 'mic_error'
+  const [sessionId, setSessionId] = useState('SES-2026-041');
+
+  const liveScriptIndexRef = useRef(0);
+  const batchTimerRef = useRef(null);
+
+  // Sync dark class on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const toggleLang = () => setLang((prev) => (prev === 'en' ? 'id' : 'en'));
+  const toggleMute = () => setIsMuted((prev) => !prev);
+
+  // Live timer
+  useEffect(() => {
+    if (liveStatus !== 'recording') return undefined;
+    const id = setInterval(() => {
+      setElapsedSeconds((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [liveStatus]);
+
+  // Live mock inference stream
+  useEffect(() => {
+    if (liveStatus !== 'recording') return undefined;
+
+    const pushNextUtterance = () => {
+      const idx = liveScriptIndexRef.current % LIVE_SIMULATION_SCRIPT.length;
+      const item = LIVE_SIMULATION_SCRIPT[idx];
+      liveScriptIndexRef.current += 1;
+
+      if (item.speaker === 'AGENT' && !settings.csDummyAutoResponse) {
+        return;
+      }
+
+      const timestamp = formatNowTime();
+      const entryId = `${Date.now()}-${idx}`;
+
+      setCurrentEmotion({
+        label: item.emotion,
+        confidence: item.confidence,
+        probabilities: item.probabilities,
+      });
+
+      setTranscripts((prev) => [
+        ...prev,
+        {
+          id: entryId,
+          timestamp,
+          speaker: item.speaker,
+          emotion: item.emotion,
+          confidence: item.confidence,
+          text: item.text,
+        },
+      ]);
+
+      if (item.confidence >= settings.confidenceThreshold) {
+        setCounters((prev) => ({
+          ...prev,
+          [item.emotion]: prev[item.emotion] + 1,
+        }));
+
+        setEventLogs((prev) => [
+          {
+            id: entryId,
+            timestamp,
+            source: item.speaker,
+            emotion: item.emotion,
+            confidence: item.confidence,
+            transcript: item.text,
+          },
+          ...prev,
+        ]);
+      }
+    };
+
+    const initialTimeout = setTimeout(pushNextUtterance, 700);
+    const intervalId = setInterval(pushNextUtterance, 3200);
+
+    return () => {
+      clearTimeout(initialTimeout);
+      clearInterval(intervalId);
+    };
+  }, [liveStatus, settings.confidenceThreshold, settings.csDummyAutoResponse]);
+
+  const resetSession = () => {
+    setLiveStatus('idle');
+    if (batchTimerRef.current) {
+      clearInterval(batchTimerRef.current);
+      batchTimerRef.current = null;
+    }
+    if (offlineStatus === 'processing') {
+      setOfflineStatus(selectedFile ? 'ready' : 'empty');
+    }
+    setElapsedSeconds(0);
+    liveScriptIndexRef.current = 0;
+    setCurrentEmotion({ label: null, confidence: 0, probabilities: INITIAL_PROBS });
+    setTranscripts([]);
+    setEventLogs([]);
+    setCounters(INITIAL_COUNTERS);
+    setBatchProgress({
+      percent: 0,
+      currentSegment: 0,
+      totalSegments: OFFLINE_BATCH_SEGMENTS.length,
+      etaSeconds: 0,
+    });
+    const randomCode = String(Math.floor(100 + Math.random() * 899));
+    setSessionId(`SES-2026-${randomCode}`);
+  };
+
+  const startLiveRecording = () => {
+    setMode('live');
+    setLiveStatus('recording');
+  };
+
+  const stopLiveRecording = () => {
+    setLiveStatus('idle');
+    if (eventLogs.length > 0) {
+      setActiveModal('summary');
+    }
+  };
+
+  const handleSelectFile = (fileObj) => {
+    if (!fileObj) {
+      setSelectedFile(null);
+      setOfflineStatus('empty');
+      return;
+    }
+    const sizeMb = fileObj.size
+      ? `${(fileObj.size / (1024 * 1024)).toFixed(1)} MB`
+      : fileObj.sizeLabel || '4.2 MB';
+    setSelectedFile({
+      name: fileObj.name,
+      sizeLabel: sizeMb,
+      sampleRate: fileObj.sampleRate || '16kHz',
+      channels: fileObj.channels || 'MONO',
+    });
+    setOfflineStatus('ready');
+  };
+
+  const startOfflineBatch = () => {
+    if (!selectedFile) return;
+    setLiveStatus('idle');
+    setTranscripts([]);
+    setEventLogs([]);
+    setCounters(INITIAL_COUNTERS);
+    setOfflineStatus('processing');
+
+    const total = OFFLINE_BATCH_SEGMENTS.length;
+    let step = 0;
+    setBatchProgress({
+      percent: 8,
+      currentSegment: 0,
+      totalSegments: total,
+      etaSeconds: total * 2,
+    });
+
+    if (batchTimerRef.current) clearInterval(batchTimerRef.current);
+
+    batchTimerRef.current = setInterval(() => {
+      if (step >= total) {
+        clearInterval(batchTimerRef.current);
+        batchTimerRef.current = null;
+        setOfflineStatus('done');
+        setBatchProgress({
+          percent: 100,
+          currentSegment: total,
+          totalSegments: total,
+          etaSeconds: 0,
+        });
+        return;
+      }
+
+      const seg = OFFLINE_BATCH_SEGMENTS[step];
+      step += 1;
+      const pct = Math.round((step / total) * 100);
+
+      setBatchProgress({
+        percent: pct,
+        currentSegment: step,
+        totalSegments: total,
+        etaSeconds: Math.max(0, (total - step) * 2),
+      });
+
+      setCurrentEmotion({
+        label: seg.emotion,
+        confidence: seg.confidence,
+        probabilities: seg.probabilities,
+      });
+
+      const segId = `offline-${step}-${Date.now()}`;
+      setTranscripts((prev) => [
+        ...prev,
+        {
+          id: segId,
+          timestamp: seg.time,
+          speaker: `SEGMENT ${String(step).padStart(2, '0')}`,
+          emotion: seg.emotion,
+          confidence: seg.confidence,
+          text: seg.text,
+        },
+      ]);
+
+      if (seg.confidence >= settings.confidenceThreshold) {
+        setCounters((prev) => ({
+          ...prev,
+          [seg.emotion]: prev[seg.emotion] + 1,
+        }));
+        setEventLogs((prev) => [
+          {
+            id: segId,
+            timestamp: seg.time,
+            source: seg.source,
+            emotion: seg.emotion,
+            confidence: seg.confidence,
+            transcript: seg.text,
+          },
+          ...prev,
+        ]);
+      }
+    }, 1100);
+  };
+
+  const cancelOfflineBatch = () => {
+    if (batchTimerRef.current) {
+      clearInterval(batchTimerRef.current);
+      batchTimerRef.current = null;
+    }
+    setOfflineStatus(selectedFile ? 'ready' : 'empty');
+  };
+
+  const enterDashboard = (targetMode = 'live') => {
+    setMode(targetMode);
+    setScreen('initializing');
+  };
+
+  const value = useMemo(
+    () => ({
+      t: translations[lang],
+      lang,
+      toggleLang,
+      theme,
+      toggleTheme,
+      screen,
+      setScreen,
+      mode,
+      setMode,
+      isMuted,
+      toggleMute,
+      liveStatus,
+      elapsedSeconds,
+      startLiveRecording,
+      stopLiveRecording,
+      offlineStatus,
+      selectedFile,
+      handleSelectFile,
+      batchProgress,
+      startOfflineBatch,
+      cancelOfflineBatch,
+      currentEmotion,
+      transcripts,
+      eventLogs,
+      counters,
+      settings,
+      setSettings,
+      activeModal,
+      setActiveModal,
+      sessionId,
+      resetSession,
+      enterDashboard,
+    }),
+    [
+      lang,
+      theme,
+      screen,
+      mode,
+      isMuted,
+      liveStatus,
+      elapsedSeconds,
+      offlineStatus,
+      selectedFile,
+      batchProgress,
+      currentEmotion,
+      transcripts,
+      eventLogs,
+      counters,
+      settings,
+      activeModal,
+      sessionId,
+    ]
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
