@@ -8,26 +8,52 @@ from __future__ import annotations
 
 import logging
 
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from typing import Any, Mapping
 
 import numpy as np
 import librosa
 import parselmouth
 import torch
-import whisper
 
 from scipy.stats import kurtosis, skew
 from transformers import (
     AutoFeatureExtractor,
+    BitsAndBytesConfig,
     DistilBertModel,
     DistilBertTokenizer,
     WavLMModel,
 )
 
+from src.precision import resolve_feature_precision, resolve_whisper_precision
 from src.preprocessing.audio_preprocess import augment_audio, load_and_prepare
 
 log = logging.getLogger(__name__)
+
+
+def _package_version(distribution: str) -> str:
+    try:
+        return version(distribution)
+    except PackageNotFoundError:
+        return "not-installed"
+
+
+def _transformer_load_kwargs(
+    precision: str,
+    device: torch.device,
+) -> dict[str, Any]:
+    non_quantized_dtype = torch.float16 if device.type == "cuda" else torch.float32
+
+    if precision == "int8":
+        return {
+            "device_map": {"": str(device)},
+            "quantization_config": BitsAndBytesConfig(load_in_8bit=True),
+            "torch_dtype": non_quantized_dtype,
+        }
+    if precision == "fp16":
+        return {"torch_dtype": torch.float16}
+
+    return {"torch_dtype": torch.float32}
 
 
 def _pad_or_trim_to_target_len(array: np.ndarray, target_len: int) -> np.ndarray:
@@ -161,6 +187,47 @@ class FrozenFeatureExtractors:
     def __init__(self, config: Mapping[str, Any]):
         self.config = config
         self.device = torch.device(config["device"])
+        device_type = self.device.type
+        whisper_device_value = str(config.get("whisper_device", self.device))
+
+        if whisper_device_value == "auto":
+            whisper_device_value = str(self.device)
+
+        self.whisper_device = torch.device(whisper_device_value)
+
+        if self.whisper_device.type not in {"cpu", "cuda"}:
+            raise ValueError(
+                "whisper_device must resolve to a CPU or CUDA device, got "
+                f"{self.whisper_device}"
+            )
+
+        requested_precisions = {
+            "wavlm": str(config["wavlm_precision"]).lower(),
+            "bert": str(config["bert_precision"]).lower(),
+            "whisper": str(config["whisper_precision"]).lower(),
+        }
+        self.resolved_precisions = {
+            "wavlm": resolve_feature_precision(
+                requested_precisions["wavlm"], device_type
+            ),
+            "bert": resolve_feature_precision(
+                requested_precisions["bert"], device_type
+            ),
+            "whisper": resolve_whisper_precision(
+                requested_precisions["whisper"], self.whisper_device.type
+            ),
+        }
+
+        log.info(
+            "Resolved feature precision: WavLM=%s on %s, BERT=%s on %s, "
+            "Whisper=%s on %s",
+            self.resolved_precisions["wavlm"],
+            self.device,
+            self.resolved_precisions["bert"],
+            self.device,
+            self.resolved_precisions["whisper"],
+            self.whisper_device,
+        )
 
         wavlm_checkpoint = config["wavlm_checkpoint"]
         wavlm_revision = config["wavlm_revision"]
@@ -174,6 +241,10 @@ class FrozenFeatureExtractors:
         self.wavlm_model = WavLMModel.from_pretrained(
             wavlm_checkpoint,
             revision=wavlm_revision,
+            **_transformer_load_kwargs(
+                self.resolved_precisions["wavlm"],
+                self.device,
+            ),
         ).eval()
 
         if self.wavlm_model.config.model_type != "wavlm":
@@ -199,6 +270,10 @@ class FrozenFeatureExtractors:
         self.bert_model = DistilBertModel.from_pretrained(
             bert_checkpoint,
             revision=bert_revision,
+            **_transformer_load_kwargs(
+                self.resolved_precisions["bert"],
+                self.device,
+            ),
         ).eval()
 
         actual_bert_dim = int(self.bert_model.config.dim)
@@ -209,22 +284,70 @@ class FrozenFeatureExtractors:
                 f"configured {configured_bert_dim}, checkpoint {actual_bert_dim}"
             )
 
-        self.wavlm_model.to(self.device)
-        self.bert_model.to(self.device)
+        if self.resolved_precisions["wavlm"] != "int8":
+            self.wavlm_model.to(self.device)
+        if self.resolved_precisions["bert"] != "int8":
+            self.bert_model.to(self.device)
 
         for model in (self.wavlm_model, self.bert_model):
             for parameter in model.parameters():
                 parameter.requires_grad_(False)
 
         self._whisper_model = None
-        whisper_version = version("openai-whisper")
+        self._wavlm_input_dtype = (
+            torch.float16
+            if self.device.type == "cuda"
+            and self.resolved_precisions["wavlm"] in {"fp16", "int8"}
+            else torch.float32
+        )
+
+        uses_bitsandbytes = any(
+            self.resolved_precisions[name] == "int8" for name in ("wavlm", "bert")
+        )
+        self.execution_metadata = {
+            "device": str(self.device),
+            "feature_devices": {
+                "wavlm": str(self.device),
+                "bert": str(self.device),
+                "whisper": str(self.whisper_device),
+            },
+            "requested_precisions": requested_precisions,
+            "resolved_precisions": dict(self.resolved_precisions),
+            "backends": {
+                "wavlm": (
+                    "bitsandbytes"
+                    if self.resolved_precisions["wavlm"] == "int8"
+                    else "pytorch"
+                ),
+                "bert": (
+                    "bitsandbytes"
+                    if self.resolved_precisions["bert"] == "int8"
+                    else "pytorch"
+                ),
+                "whisper": "pytorch",
+            },
+            "package_versions": {
+                "torch": _package_version("torch"),
+                "transformers": _package_version("transformers"),
+                "bitsandbytes": (
+                    _package_version("bitsandbytes") if uses_bitsandbytes else None
+                ),
+                "accelerate": (
+                    _package_version("accelerate") if uses_bitsandbytes else None
+                ),
+                "openai-whisper": _package_version("openai-whisper"),
+            },
+        }
 
         self.resolved_revisions = {
             "wavlm": getattr(self.wavlm_model.config, "_commit_hash", None)
             or wavlm_revision,
             "bert": getattr(self.bert_model.config, "_commit_hash", None)
             or bert_revision,
-            "whisper": f"{config['whisper_checkpoint']}@{whisper_version}",
+            "whisper": (
+                f"{config['whisper_checkpoint']}@"
+                f"openai-whisper-{_package_version('openai-whisper')}"
+            ),
         }
 
     def wavlm_hidden_states(self, waveform: np.ndarray) -> np.ndarray:
@@ -239,7 +362,14 @@ class FrozenFeatureExtractors:
         # alongside WavLM's floating-point relative-position mask, a combination
         # deprecated by PyTorch's multi-head attention implementation.
         inputs.pop("attention_mask", None)
-        inputs = {key: value.to(self.device) for key, value in inputs.items()}
+        inputs = {
+            key: (
+                value.to(self.device, dtype=self._wavlm_input_dtype)
+                if value.is_floating_point()
+                else value.to(self.device)
+            )
+            for key, value in inputs.items()
+        }
 
         layer_indices = self.config.get("wavlm_layer_indices")
 
@@ -284,21 +414,37 @@ class FrozenFeatureExtractors:
 
         return embeddings, attention_mask
 
-    def transcribe(self, wav_path: str) -> str:
+    def transcribe(self, audio: str | np.ndarray) -> str:
         if self._whisper_model is None:
+            try:
+                import whisper
+            except ImportError as error:
+                raise RuntimeError(
+                    "Whisper transcription requires the openai-whisper package"
+                ) from error
+
             checkpoint = self.config["whisper_checkpoint"]
-            log.info("Loading Whisper (%s)...", checkpoint)
-            self._whisper_model = whisper.load_model(checkpoint)
+            log.info(
+                "Loading OpenAI Whisper (%s, %s on %s)...",
+                checkpoint,
+                self.resolved_precisions["whisper"],
+                self.whisper_device,
+            )
+            self._whisper_model = whisper.load_model(
+                checkpoint,
+                device=str(self.whisper_device),
+            ).eval()
 
         result = self._whisper_model.transcribe(
-            wav_path,
+            audio,
             language=self.config["whisper_language"],
             temperature=0.0,
             beam_size=int(self.config["whisper_beam_size"]),
             condition_on_previous_text=False,
+            fp16=self.resolved_precisions["whisper"] == "fp16",
         )
 
-        return str(result["text"])
+        return str(result["text"]).strip()
 
 
 def extract_sample(
@@ -320,7 +466,9 @@ def extract_sample(
 
     if use_whisper_for_transcript or not transcript.strip():
         if use_whisper_for_transcript:
-            transcript = extractors.transcribe(wav_path)
+            # Keep ASR aligned with the exact resampled, trimmed, and
+            # duration-capped waveform used by WavLM.
+            transcript = extractors.transcribe(waveform)
         else:
             raise ValueError(f"Required transcript is missing for {wav_path}")
 

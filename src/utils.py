@@ -19,15 +19,28 @@ import torch
 log = logging.getLogger(__name__)
 
 
-def get_amp_dtype(device):
+def get_amp_dtype(device, requested: str = "auto"):
     """
-    Choose a supported autocast dtype for CPU or CUDA training.
+    Choose and validate the autocast dtype for training.
     """
-    return (
-        torch.float16
-        if device.type == "cuda" and not torch.cuda.is_bf16_supported()
-        else torch.bfloat16
-    )
+    precision = str(requested).lower()
+
+    if precision == "auto":
+        return (
+            torch.float16
+            if device.type == "cuda" and not torch.cuda.is_bf16_supported()
+            else torch.bfloat16
+        )
+    if precision == "fp16":
+        if device.type != "cuda":
+            raise ValueError("FP16 AMP training requires a CUDA device")
+        return torch.float16
+    if precision == "bf16":
+        if device.type == "cuda" and not torch.cuda.is_bf16_supported():
+            raise ValueError("BF16 AMP training is not supported by this CUDA device")
+        return torch.bfloat16
+
+    raise ValueError("amp_dtype must be 'auto', 'fp16', or 'bf16'")
 
 
 def print_parameter_summary(model) -> None:

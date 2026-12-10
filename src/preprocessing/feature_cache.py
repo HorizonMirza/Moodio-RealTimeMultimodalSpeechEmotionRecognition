@@ -80,11 +80,14 @@ def build_cache_manifest(
         "train_augmentations_per_sample",
         "wavlm_checkpoint",
         "wavlm_revision",
+        "wavlm_precision",
         "bert_checkpoint",
         "bert_revision",
+        "bert_precision",
         "whisper_checkpoint",
         "whisper_language",
         "whisper_beam_size",
+        "whisper_precision",
     )
 
     if config["model_version"] == "v1":
@@ -104,8 +107,13 @@ def build_cache_manifest(
     feature_inputs = {
         "split_role": split_role,
         "transcript_source": transcript_source,
+        "whisper_audio_input": (
+            "prepared_waveform" if transcript_source == "whisper" else None
+        ),
+        "whisper_device": str(config.get("whisper_device", config["device"])),
         "feature_config": {key: config[key] for key in feature_config_keys},
         "resolved_model_revisions": extractors.resolved_revisions,
+        "feature_execution": extractors.execution_metadata,
     }
 
     return {

@@ -12,6 +12,7 @@ from .audio_preprocess import (
     augment_pitch_and_time,
     load_and_prepare,
     max_audio_length,
+    prepare_waveform,
 )
 from .data_preparation import (
     build_callcenter_dataframe,
@@ -45,6 +46,7 @@ __all__ = [
     "augment_pitch_and_time",
     "load_and_prepare",
     "max_audio_length",
+    "prepare_waveform",
     "build_callcenter_dataframe",
     "build_iemocap_dataframe",
     "find_iemocap_wav",

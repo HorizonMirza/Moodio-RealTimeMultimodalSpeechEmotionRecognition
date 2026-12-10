@@ -29,27 +29,72 @@ def max_audio_length(config: Mapping[str, Any]) -> int:
     return int(config["target_sr"]) * int(config["max_duration_sec"])
 
 
+def prepare_waveform(
+    waveform: np.ndarray,
+    sample_rate: int,
+    config: Mapping[str, Any],
+) -> PreparedAudio:
+    """Resample, trim, truncate, and peak-normalise one mono waveform."""
+    if int(sample_rate) <= 0:
+        raise ValueError("sample_rate must be positive")
+
+    audio = np.asarray(waveform)
+
+    if audio.ndim != 1:
+        raise ValueError("waveform must be a one-dimensional mono array")
+    if audio.size == 0:
+        raise ValueError("waveform is empty")
+    if not np.issubdtype(audio.dtype, np.number):
+        raise ValueError("waveform must contain numeric samples")
+
+    if np.issubdtype(audio.dtype, np.integer):
+        dtype_info = np.iinfo(audio.dtype)
+        scale = float(max(abs(dtype_info.min), dtype_info.max))
+        audio = audio.astype(np.float32) / scale
+    else:
+        audio = audio.astype(np.float32, copy=False)
+
+    if not np.isfinite(audio).all():
+        raise ValueError("waveform contains NaN or infinite samples")
+
+    target_sr = int(config["target_sr"])
+
+    if int(sample_rate) != target_sr:
+        audio = librosa.resample(
+            audio,
+            orig_sr=int(sample_rate),
+            target_sr=target_sr,
+        )
+
+    audio, _ = librosa.effects.trim(audio, top_db=20)
+    audio = audio[: max_audio_length(config)]
+
+    if audio.size == 0:
+        raise ValueError("waveform contains no usable samples")
+
+    maximum = float(np.max(np.abs(audio)))
+
+    if maximum <= np.finfo(np.float32).eps:
+        raise ValueError("waveform contains no audible signal")
+
+    audio = audio / maximum
+
+    return PreparedAudio(
+        waveform=np.ascontiguousarray(audio, dtype=np.float32),
+        valid_samples=int(audio.size),
+    )
+
+
 def load_and_prepare(file_path: str, config: Mapping[str, Any]) -> PreparedAudio:
     """
     Load, resample, trim, truncate, and peak-normalise one waveform.
     """
-    target_length = max_audio_length(config)
+    waveform, sample_rate = librosa.load(file_path, sr=None, mono=True)
 
-    waveform, _ = librosa.load(file_path, sr=config["target_sr"], mono=True)
-    waveform, _ = librosa.effects.trim(waveform, top_db=20)
-    waveform = waveform[:target_length]
-
-    if len(waveform) == 0:
-        raise ValueError(f"Audio contains no usable samples: {file_path}")
-
-    maximum = np.max(np.abs(waveform))
-
-    if maximum > 0:
-        waveform = waveform / maximum
-
-    return PreparedAudio(
-        waveform=waveform.astype(np.float32), valid_samples=len(waveform)
-    )
+    try:
+        return prepare_waveform(waveform, int(sample_rate), config)
+    except ValueError as error:
+        raise ValueError(f"Invalid audio file {file_path}: {error}") from error
 
 
 def add_white_noise(

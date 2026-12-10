@@ -149,7 +149,15 @@ class SERTrainer:
         self.scheduler = self._build_scheduler()
 
         self.use_amp = bool(config.get("use_amp", True))
-        self.amp_dtype = get_amp_dtype(self.device)
+        if self.use_amp:
+            self.amp_dtype = get_amp_dtype(
+                self.device,
+                str(config.get("amp_dtype", "auto")),
+            )
+        else:
+            self.amp_dtype = (
+                torch.float16 if self.device.type == "cuda" else torch.bfloat16
+            )
         scaler_enabled = (
             self.use_amp
             and self.device.type == "cuda"

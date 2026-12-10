@@ -79,6 +79,7 @@ class V2Objective(nn.Module):
             label_smoothing=float(config["label_smoothing"]),
             contrastive_weight=float(config["contrastive_weight"]),
             auxiliary_weight=float(config["auxiliary_weight"]),
+            fused_auxiliary_weight=float(config["fused_auxiliary_weight"]),
             contrastive_temperature=float(config["contrastive_temperature"]),
             class_weights=class_weights,
         )
@@ -96,6 +97,7 @@ class V2Objective(nn.Module):
             "supervised_contrastive": losses.supervised_contrastive,
             "audio_auxiliary": losses.audio_auxiliary,
             "text_auxiliary": losses.text_auxiliary,
+            "fused_auxiliary": losses.fused_auxiliary,
         }
 
         return ObjectiveOutput(
