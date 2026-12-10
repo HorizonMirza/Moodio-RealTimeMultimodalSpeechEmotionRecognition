@@ -13,30 +13,24 @@ import { SettingsModal } from '../components/modals/SettingsModal';
 import { SessionSummaryModal } from '../components/modals/SessionSummaryModal';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
+/**
+ * Final Dashboard Layout: #5 Borderless Hairline Grid (Swiss Editorial — Zero Excessive Glow)
+ */
 export function DashboardPage() {
   const { t, mode, activeModal, setActiveModal } = useApp();
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary overflow-x-hidden transition-colors duration-200">
-      {/* Subtle glossy ambient emerald glow in dark mode */}
-      <div className="pointer-events-none fixed inset-0 hidden dark:block overflow-hidden" aria-hidden="true">
-        <div
-          className="absolute -left-32 top-20 w-96 h-96 rounded-full blur-3xl opacity-35"
-          style={{ background: 'radial-gradient(circle, var(--m-glow-strong) 0%, transparent 70%)' }}
-        />
-        <div
-          className="absolute -right-32 bottom-16 w-96 h-96 rounded-full blur-3xl opacity-35"
-          style={{ background: 'radial-gradient(circle, var(--m-glow-strong) 0%, transparent 70%)' }}
-        />
-      </div>
-
+    <div
+      data-dash-theme="5"
+      className="relative min-h-screen flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary overflow-x-hidden transition-colors duration-200"
+    >
       <div className="relative z-10 flex-1 flex flex-col">
         <TopBar />
 
-        {/* 3-Column Main Dashboard */}
-        <main className="flex-1 p-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-          {/* Left Column (~25%) */}
-          <section className="lg:col-span-3 flex flex-col gap-gutter-md">
+        {/* Swiss Borderless Hairline 3-Column Grid */}
+        <main className="flex-1 mt-3 border-t border-light-hairline dark:border-[#19201E] grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-light-hairline dark:divide-[#19201E]">
+          {/* Left Column */}
+          <section className="lg:col-span-3 p-4 flex flex-col gap-4">
             <ModeTabs />
             {mode === 'live' ? <LiveStreamPanel /> : <OfflineUploadPanel />}
 
@@ -44,7 +38,7 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => setActiveModal('settings')}
-              className="w-full inline-flex items-center justify-between px-gutter-md py-gutter-sm rounded border border-light-hairline dark:border-dark-hairline bg-light-surface dark:bg-dark-surface text-light-text-primary dark:text-dark-text-primary hover:border-mint-flat cursor-pointer transition-colors duration-state-change"
+              className="w-full inline-flex items-center justify-between px-gutter-md py-gutter-sm border border-light-hairline dark:border-[#19201E] bg-light-surface dark:bg-transparent text-light-text-primary dark:text-dark-text-primary hover:border-mint-flat cursor-pointer transition-colors duration-state-change"
             >
               <span className="inline-flex items-center gap-gutter-sm">
                 <span
@@ -63,15 +57,15 @@ export function DashboardPage() {
             </button>
           </section>
 
-          {/* Center Column (~42%) */}
-          <section className="lg:col-span-5 flex flex-col gap-gutter-md">
+          {/* Center Column */}
+          <section className="lg:col-span-5 p-4 flex flex-col gap-4">
             <EmotionReadoutCard />
             <LiveWaveformCard />
             <LiveTranscriptCard />
           </section>
 
-          {/* Right Column (~33%) */}
-          <section className="lg:col-span-4 flex flex-col gap-gutter-md">
+          {/* Right Column */}
+          <section className="lg:col-span-4 p-4 flex flex-col gap-4">
             <EmotionCountersCard />
             <EventLogTableCard />
           </section>

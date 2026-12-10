@@ -652,4 +652,69 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
 .sw-side-l { animation: slowSideL 600ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
 .sw-side-r { animation: slowSideR 600ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
 
+/* === 10 CLEAN & CALM FULL-DASHBOARD DESIGN DEMOS (ZERO EXCESSIVE GLOW) === */
+/* Override noisy glow rules whenever dashboard demo theme is active */
+.dark [data-dash-theme] article {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+.dark [data-dash-theme] button.bg-mint-flat {
+  background: #00d084 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* #1: Ultra-Clean Matte Carbon (Zero Glow) */
+.dark [data-dash-theme='1'] { background-color: #090b0a !important; }
+.dark [data-dash-theme='1'] article { background: #101312 !important; border-color: #1c2220 !important; border-radius: 8px !important; }
+
+/* #2: Linear / Vercel Minimalist */
+.dark [data-dash-theme='2'] { background-color: #08090a !important; }
+.dark [data-dash-theme='2'] article { background: #0f1112 !important; border-color: #1e2124 !important; border-radius: 10px !important; }
+.dark [data-dash-theme='2'] article > div,
+.dark [data-dash-theme='2'] article .bg-dark-canvas { background: #0a0b0c !important; border-color: #191c1f !important; }
+
+/* #3: Spacious 2-Column Focus Mode */
+.dark [data-dash-theme='3'] { background-color: #090b0b !important; }
+.dark [data-dash-theme='3'] article { background: #111514 !important; border-color: #1d2422 !important; border-radius: 10px !important; }
+
+/* #4: Bento Soft-Rounded Studio */
+.dark [data-dash-theme='4'] { background-color: #0b0e0d !important; }
+.dark [data-dash-theme='4'] article { background: #131816 !important; border-color: transparent !important; border-radius: 18px !important; }
+.dark [data-dash-theme='4'] article .bg-dark-canvas { background: #0d1110 !important; border-color: transparent !important; border-radius: 12px !important; }
+
+/* #5: Borderless Hairline Grid (Swiss Editorial) */
+.dark [data-dash-theme='5'] { background-color: #080a09 !important; }
+.dark [data-dash-theme='5'] article { background: transparent !important; border-color: #19201e !important; border-radius: 0px !important; }
+.dark [data-dash-theme='5'] article .bg-dark-canvas { background: #0c0f0e !important; border-color: #161c1a !important; border-radius: 0px !important; }
+
+/* #6: Wide Stage + Compact Sidebar */
+.dark [data-dash-theme='6'] { background-color: #0a0c0c !important; }
+.dark [data-dash-theme='6'] article { background: #111414 !important; border-color: #1e2323 !important; border-radius: 8px !important; }
+
+/* #7: Quiet Obsidian Slate */
+.dark [data-dash-theme='7'] { background-color: #0c0f12 !important; }
+.dark [data-dash-theme='7'] article { background: #13181d !important; border-color: #202830 !important; border-radius: 10px !important; }
+.dark [data-dash-theme='7'] article .bg-dark-canvas { background: #0e1216 !important; border-color: #1c232b !important; }
+
+/* #8: Unified Clean Panels */
+.dark [data-dash-theme='8'] { background-color: #090b0a !important; }
+.dark [data-dash-theme='8'] article { background: #111513 !important; border-color: #1d2421 !important; border-radius: 12px !important; }
+
+/* #9: Soft Graphite Elevated (Natural dark shadow, zero green glow) */
+.dark [data-dash-theme='9'] { background-color: #0a0c0b !important; }
+.dark [data-dash-theme='9'] article {
+  background: #141817 !important;
+  border-color: #202624 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.7) !important;
+}
+
+/* #10: Pure Monochrome + Jade Dot */
+.dark [data-dash-theme='10'] { background-color: #070708 !important; }
+.dark [data-dash-theme='10'] article { background: #101012 !important; border-color: #222226 !important; border-radius: 8px !important; }
+.dark [data-dash-theme='10'] article .bg-dark-canvas { background: #0a0a0c !important; border-color: #1c1c20 !important; }
+.dark [data-dash-theme='10'] button.bg-mint-flat { background: #e6f2ed !important; color: #000000 !important; border-color: #e6f2ed !important; }
+
 

@@ -66,16 +66,6 @@ export function LiveStreamPanel() {
             </span>
           </button>
         )}
-
-        {!isRecording && (
-          <button
-            type="button"
-            onClick={() => setActiveModal('mic_error')}
-            className="w-full py-gutter-xs text-center font-mono text-mono-sm text-light-text-muted dark:text-dark-text-muted hover:text-light-text-primary dark:hover:text-dark-text-primary cursor-pointer"
-          >
-            [{t.left.testMicError}]
-          </button>
-        )}
       </div>
     </div>
   );
