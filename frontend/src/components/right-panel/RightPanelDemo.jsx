@@ -1,12 +1,12 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { exportEventLogsToCsv } from '../../utils/exportCsv';
+import { exportEventLogsToExcel } from '../../utils/exportExcel';
 import { getEmotionColor } from '../../data/emotionColors';
 
 /**
  * Final Right Column:
  * - EMOTION LABEL COUNTERS: Split Header Monitor + #7 Big Centered Stat Tiles (2x2 full height)
- * - EVENT LOG TABLE: Split Header Monitor + #10 Compact Telemetry Studio Table
+ * - EVENT LOG TABLE: Split Header Monitor + #10 Compact Telemetry Studio Table + Direct Styled Excel (.xlsx) Export
  */
 export function RightPanelDemo() {
   const { t, theme, counters, currentEmotion, eventLogs } = useApp();
@@ -82,7 +82,7 @@ export function RightPanelDemo() {
           <button
             type="button"
             disabled={!hasLogs}
-            onClick={() => exportEventLogsToCsv(eventLogs, 'moodio_event_log')}
+            onClick={() => exportEventLogsToExcel(eventLogs)}
             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border transition-colors ${
               hasLogs
                 ? 'border-mint-flat bg-mint-flat text-black font-bold cursor-pointer hover:opacity-95'
