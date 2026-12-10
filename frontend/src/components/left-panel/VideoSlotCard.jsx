@@ -6,7 +6,6 @@ import React from 'react';
  */
 export function VideoSlotCard({
   title,
-  badgeText,
   placeholderText,
   iconName,
   isActive = false,
@@ -18,12 +17,6 @@ export function VideoSlotCard({
     : isActive
     ? 'border-mint-flat'
     : 'border-light-hairline dark:border-dark-hairline';
-
-  const badgeClass = isAlert
-    ? 'bg-light-canvas dark:bg-dark-canvas border-light-alert dark:border-dark-alert text-light-alert dark:text-dark-alert'
-    : isActive
-    ? 'bg-light-elevated dark:bg-dark-elevated border-mint-flat text-light-text-mint dark:text-dark-text-mint'
-    : 'bg-light-canvas dark:bg-dark-canvas border-light-hairline dark:border-dark-hairline text-light-text-muted dark:text-dark-text-muted';
 
   const iconColor = isAlert
     ? 'text-light-alert dark:text-dark-alert'
@@ -37,13 +30,8 @@ export function VideoSlotCard({
       className={`bg-light-surface dark:bg-dark-surface border ${outerBorder} rounded p-gutter-md flex flex-col gap-gutter-sm transition-colors duration-state-change`}
     >
       <div className="flex items-center justify-between gap-gutter-xs">
-        <span className="font-label text-label-sm text-light-text-primary dark:text-dark-text-primary uppercase truncate">
+        <span className="font-label text-label-sm text-light-text-primary dark:text-dark-text-primary uppercase">
           {title}
-        </span>
-        <span
-          className={`font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-sm border shrink-0 ${badgeClass}`}
-        >
-          {badgeText}
         </span>
       </div>
 

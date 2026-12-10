@@ -280,9 +280,6 @@ export function AppProvider({ children }) {
 
   const stopLiveRecording = () => {
     setLiveStatus('idle');
-    if (eventLogs.length > 0) {
-      setActiveModal('summary');
-    }
   };
 
   const handleSelectFile = (fileObj) => {

@@ -24,7 +24,6 @@ export function LiveStreamPanel() {
       <VideoSlotCard
         slotId="user-webcam"
         title={t.left.userWebcam}
-        badgeText={isRecording ? t.left.webcamRec : t.left.webcamIdle}
         placeholderText={
           isRecording ? t.left.webcamPlaceholderRec : t.left.webcamPlaceholderIdle
         }
@@ -36,15 +35,13 @@ export function LiveStreamPanel() {
       <VideoSlotCard
         slotId="cs-agent-dummy"
         title={t.left.csAgent}
-        badgeText={isRecording ? t.left.csActive : t.left.csStandby}
         placeholderText={isRecording ? t.left.csPlaceholderActive : t.left.csPlaceholderIdle}
         iconName="support_agent"
         isActive={isRecording}
       />
 
-      {/* Inline Audio & Model Controls — Auto-appears ONLY when Mic is Active */}
-      {isRecording && (
-        <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-[#19201E] p-gutter-md flex flex-col gap-3">
+      {/* Inline Audio & Model Controls — Always visible above Start Mic button */}
+      <article className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-[#19201E] p-gutter-md flex flex-col gap-3">
           {/* Audio Input Device */}
           <div className="flex flex-col gap-1.5">
             <label
@@ -133,7 +130,6 @@ export function LiveStreamPanel() {
             />
           </div>
         </article>
-      )}
 
       <div className="mt-auto flex flex-col gap-gutter-xs">
         {isRecording ? (

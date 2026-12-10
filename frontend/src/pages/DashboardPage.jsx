@@ -7,7 +7,6 @@ import { LiveWaveformCard } from '../components/center-panel/LiveWaveformCard';
 import { LiveTranscriptCard } from '../components/center-panel/LiveTranscriptCard';
 import { EmotionCountersCard } from '../components/right-panel/EmotionCountersCard';
 import { EventLogTableCard } from '../components/right-panel/EventLogTableCard';
-import { SessionSummaryModal } from '../components/modals/SessionSummaryModal';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
@@ -46,7 +45,6 @@ export function DashboardPage() {
         </main>
       </div>
 
-      {activeModal === 'summary' && <SessionSummaryModal />}
       {activeModal === 'mic_error' && <MicPermissionModal />}
     </div>
   );
