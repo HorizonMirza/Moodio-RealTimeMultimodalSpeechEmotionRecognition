@@ -53,6 +53,8 @@ class BackendSettings:
     device: str = os.getenv("MOODIO_DEVICE", "auto")
     feature_precision: str | None = os.getenv("MOODIO_FEATURE_PRECISION") or None
     whisper_precision: str | None = os.getenv("MOODIO_WHISPER_PRECISION") or None
+    whisper_model: str = os.getenv("MOODIO_WHISPER_MODEL", "base.en")
+    whisper_beam_size: int = int(os.getenv("MOODIO_WHISPER_BEAM_SIZE", "3"))
     silence_rms_threshold: float = float(os.getenv("MOODIO_SILENCE_RMS", "0.006"))
     min_audio_seconds: float = float(os.getenv("MOODIO_MIN_AUDIO_SEC", "0.5"))
     context_window_seconds: float = float(os.getenv("MOODIO_CONTEXT_SEC", "4.0"))

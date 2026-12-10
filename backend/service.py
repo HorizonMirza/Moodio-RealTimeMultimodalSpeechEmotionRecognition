@@ -113,6 +113,11 @@ class MoodioEngineService:
 
                 def _compat_extractor_factory(cfg: dict[str, Any]):
                     orig_from_pretrained = fe_mod.AutoFeatureExtractor.from_pretrained
+                    effective_cfg = dict(cfg)
+                    if self.settings.whisper_model:
+                        effective_cfg["whisper_checkpoint"] = self.settings.whisper_model
+                    if self.settings.whisper_beam_size > 0:
+                        effective_cfg["whisper_beam_size"] = self.settings.whisper_beam_size
 
                     def _safe_from_pretrained(pretrained_name, *args, **kwargs):
                         try:
@@ -120,7 +125,7 @@ class MoodioEngineService:
                         except OSError:
                             if "wavlm" in str(pretrained_name).lower():
                                 return Wav2Vec2FeatureExtractor(
-                                    sampling_rate=int(cfg.get("target_sr", 16000)),
+                                    sampling_rate=int(effective_cfg.get("target_sr", 16000)),
                                     return_attention_mask=True,
                                     do_normalize=True,
                                 )
@@ -128,7 +133,7 @@ class MoodioEngineService:
 
                     fe_mod.AutoFeatureExtractor.from_pretrained = _safe_from_pretrained
                     try:
-                        return fe_mod.FrozenFeatureExtractors(cfg)
+                        return fe_mod.FrozenFeatureExtractors(effective_cfg)
                     finally:
                         fe_mod.AutoFeatureExtractor.from_pretrained = orig_from_pretrained
 
@@ -169,6 +174,8 @@ class MoodioEngineService:
             "device": str(self._engine.device) if self.is_ready else self.settings.device,
             "sample_rate": self.sample_rate,
             "max_duration_sec": self.max_duration_seconds,
+            "whisper_model": self.settings.whisper_model,
+            "whisper_beam_size": self.settings.whisper_beam_size,
             "labels": list(self._engine.labels.values()) if self.is_ready else list(UI_EMOTION_ORDER),
             "error": self.load_error,
         }
