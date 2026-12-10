@@ -2,6 +2,49 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { MoodioLogo } from '../common/MoodioLogo';
 
+function SoundIcon({ muted }) {
+  return muted ? (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <line x1="22" y1="9" x2="16" y2="15" />
+      <line x1="16" y1="9" x2="22" y2="15" />
+    </svg>
+  ) : (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+  );
+}
+
+function ThemeIcon({ isDark }) {
+  return isDark ? (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  ) : (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  );
+}
+
+function GlobeIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10" />
+      <line x1="2" y1="12" x2="22" y2="12" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+    </svg>
+  );
+}
+
+/**
+ * Final TopBar: Floating Pill Island (#1) + Gradient Center Title (#10) + Jade Rim-Light Icons (#4)
+ * Right control order: Sound -> Dark/Light -> ID/EN
+ */
 export function TopBar() {
   const {
     t,
@@ -11,20 +54,33 @@ export function TopBar() {
     toggleTheme,
     isMuted,
     toggleMute,
-    eventLogs,
-    setActiveModal,
     navigateWithTransition,
   } = useApp();
 
+  const isDark = theme === 'dark';
+  const langLabel = lang === 'en' ? 'EN' : 'ID';
+
+  const rimStyle = {
+    boxShadow: 'inset 0 1px 0 rgba(0,229,153,0.7), 0 0 12px -4px rgba(0,229,153,0.35)',
+  };
+
+  const iconBtnClass =
+    'h-8 rounded-full border border-mint-flat/40 bg-[#03110C] inline-flex items-center justify-center hover:border-mint-flat cursor-pointer transition-colors duration-state-change';
+
   return (
     <div className="px-page-margin pt-3 shrink-0">
-      <header className="h-14 px-5 rounded-lg bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-mint-flat/35 grid grid-cols-3 items-center gap-3">
+      <div
+        className="relative h-14 px-5 rounded-full bg-[#030F0B]/95 border border-mint-flat/35 grid grid-cols-3 items-center gap-3"
+        style={{
+          boxShadow: 'inset 0 1px 0 rgba(0,229,153,0.5), 0 8px 24px -10px rgba(0,0,0,0.85)',
+        }}
+      >
         {/* Left: Logo Only */}
         <div className="flex items-center justify-start">
           <button
             type="button"
             onClick={() => navigateWithTransition('welcome')}
-            className="w-9 h-9 rounded-full inline-flex items-center justify-center border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas hover:border-mint-flat cursor-pointer transition-colors duration-state-change"
+            className="w-9 h-9 rounded-full inline-flex items-center justify-center border border-dark-hairline bg-dark-canvas hover:border-mint-flat cursor-pointer transition-colors duration-state-change"
             title="Back to Welcome"
             aria-label="Back to Welcome"
           >
@@ -32,46 +88,45 @@ export function TopBar() {
           </button>
         </div>
 
-        {/* Center: MOODIO + Subtitle (Centered Symmetry) */}
+        {/* Center: MOODIO + Gradient Subtitle (#10) */}
         <div className="flex flex-col items-center justify-center text-center min-w-0">
-          <span className="font-display text-[15px] font-bold text-light-text-primary dark:text-dark-text-primary tracking-[0.2em] uppercase leading-none">
+          <span className="font-display text-[15px] font-bold text-dark-text-primary tracking-[0.2em] uppercase leading-none">
             MOODIO
           </span>
-          <span className="hidden md:inline font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted uppercase tracking-[0.16em] mt-1 truncate max-w-full">
+          <span
+            className="hidden md:inline font-mono text-[10px] font-semibold uppercase tracking-[0.16em] mt-1 truncate max-w-full bg-clip-text text-transparent"
+            style={{
+              backgroundImage: 'linear-gradient(90deg, #00E599 0%, #C9FFEA 50%, #00E599 100%)',
+            }}
+          >
             {t.brandSubtitle}
           </span>
         </div>
 
-        {/* Right: Icon-only Mute, single EN/ID toggle, Icon-only Dark/Light */}
+        {/* Right: Jade Rim-Light + Globe Lang (#4) — Order: Sound -> Theme -> ID/EN */}
         <div className="flex items-center justify-end gap-2">
-          {eventLogs.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setActiveModal('summary')}
-              aria-label="Session Summary Report"
-              title="Session Summary Report"
-              className="w-8 h-8 rounded-full inline-flex items-center justify-center border border-mint-flat bg-light-elevated dark:bg-dark-elevated text-light-text-mint dark:text-dark-text-mint cursor-pointer transition-colors duration-state-change"
-            >
-              <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-                assessment
-              </span>
-            </button>
-          )}
-
           <button
             type="button"
             onClick={toggleMute}
             aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
             title={isMuted ? 'Unmute' : 'Mute'}
-            className={`w-8 h-8 rounded-full inline-flex items-center justify-center border cursor-pointer transition-colors duration-state-change ${
-              isMuted
-                ? 'border-light-alert dark:border-dark-alert bg-light-canvas dark:bg-dark-canvas text-light-alert dark:text-dark-alert'
-                : 'border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary hover:border-mint-flat'
+            style={rimStyle}
+            className={`w-8 ${iconBtnClass} ${
+              isMuted ? 'text-dark-alert border-dark-alert/60' : 'text-dark-text-mint'
             }`}
           >
-            <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-              {isMuted ? 'volume_off' : 'volume_up'}
-            </span>
+            <SoundIcon muted={isMuted} />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle Light/Dark Mode"
+            title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            style={rimStyle}
+            className={`w-8 ${iconBtnClass} text-dark-text-mint`}
+          >
+            <ThemeIcon isDark={isDark} />
           </button>
 
           <button
@@ -79,26 +134,14 @@ export function TopBar() {
             onClick={toggleLang}
             aria-label="Switch Language"
             title={lang === 'en' ? 'Switch to Indonesian (ID)' : 'Switch to English (EN)'}
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center border border-light-hairline dark:border-dark-hairline bg-light-elevated dark:bg-dark-elevated text-light-text-mint dark:text-dark-text-mint hover:border-mint-flat cursor-pointer transition-colors duration-state-change"
+            style={rimStyle}
+            className={`px-2.5 gap-1.5 ${iconBtnClass} text-mint-flat`}
           >
-            <span className="font-mono text-[11px] font-bold uppercase">
-              {lang === 'en' ? 'EN' : 'ID'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle Light/Dark Mode"
-            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary hover:border-mint-flat cursor-pointer transition-colors duration-state-change"
-          >
-            <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-              {theme === 'dark' ? 'dark_mode' : 'light_mode'}
-            </span>
+            <GlobeIcon />
+            <span className="font-mono text-[11px] font-bold">{langLabel}</span>
           </button>
         </div>
-      </header>
+      </div>
     </div>
   );
 }
