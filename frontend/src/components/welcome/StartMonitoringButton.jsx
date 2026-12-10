@@ -1,18 +1,14 @@
 import React from 'react';
 
 /**
- * Locked Hover #4: Live Waveform Bars Activate (Palette #9 — Clean, Zero Excessive Glow)
+ * Locked Hover #4: Live Waveform Bars Activate (Glossy Emerald CTA matching Welcome Card)
  */
 export function StartMonitoringButton({ onClick, label = 'START MONITORING' }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="hover-wave-btn group w-full sm:w-auto min-w-[270px] px-8 py-3.5 rounded-full font-bold cursor-pointer transition-opacity duration-150 hover:opacity-95"
-      style={{
-        backgroundColor: 'var(--p-accent)',
-        color: 'var(--p-accent-text)',
-      }}
+      className="hover-wave-btn glossy-emerald-btn group w-full sm:w-auto min-w-[270px] px-8 py-3.5 rounded-md font-bold cursor-pointer transition-all duration-150 text-black"
     >
       <span className="inline-flex items-center justify-center gap-3 font-label text-label-lg uppercase tracking-widest">
         <span className="inline-flex items-center gap-0.5 h-4" aria-hidden="true">

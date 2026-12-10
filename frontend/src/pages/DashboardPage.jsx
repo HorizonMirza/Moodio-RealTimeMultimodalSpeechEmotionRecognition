@@ -7,7 +7,7 @@ import { RightPanelDemo } from '../components/right-panel/RightPanelDemo';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
- * Final Dashboard Layout: Fixed 100vh, Palette #9, Zero Divider Lines Between Cards
+ * Final Dashboard Layout: Fixed 100vh, Palette #9, Zero Divider Lines, Left Sidebar #10
  */
 export function DashboardPage() {
   const { activeModal } = useApp();
@@ -23,7 +23,7 @@ export function DashboardPage() {
 
         {/* Clean 3-Column Fixed Grid (No border-t or divide-x lines between cards) */}
         <main className="flex-1 min-h-0 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
-          {/* Left Column (#6 Expandable Accordion Settings) */}
+          {/* Left Column (#10 Precision Rounded-XL + Left Accent Stripe) */}
           <section className="lg:col-span-3 flex flex-col gap-3 min-h-0 overflow-hidden">
             <LiveStreamPanel />
           </section>

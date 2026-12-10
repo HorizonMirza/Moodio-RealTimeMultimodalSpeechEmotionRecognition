@@ -149,13 +149,15 @@ export function AppProvider({ children }) {
     document.documentElement.style.setProperty('--m-font-ui', preset.family);
   }, [fontPresetId]);
 
-  // Sync curated Dual-Mode (Dark + Light) palette CSS variables
+  // Sync locked Dual-Mode Palette #9 (Neutral Carbon & Pure Off-White) CSS variables
   useEffect(() => {
-    const pal = COLOR_PALETTES.find((p) => p.id === paletteId) || COLOR_PALETTES[0];
+    const pal = COLOR_PALETTES.find((p) => p.id === paletteId) || COLOR_PALETTES[8];
     const modeVars = theme === 'dark' ? pal.dark : pal.light;
     const root = document.documentElement;
     root.style.setProperty('--p-canvas', modeVars.canvas);
     root.style.setProperty('--p-card', modeVars.card);
+    root.style.setProperty('--p-card-bg', modeVars.card);
+    root.style.setProperty('--p-card-shadow', 'none');
     root.style.setProperty('--p-inner', modeVars.inner);
     root.style.setProperty('--p-border', modeVars.border);
     root.style.setProperty('--p-text', modeVars.text);

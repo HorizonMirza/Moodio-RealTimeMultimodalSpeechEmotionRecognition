@@ -736,9 +736,9 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
 /* Primary Cards & TopBar Pill */
 [data-palette-root] .rounded-2xl,
 [data-palette-root] .rounded-full.grid-cols-3 {
-  background-color: var(--p-card) !important;
+  background: var(--p-card-bg, var(--p-card)) !important;
   border-color: var(--p-border) !important;
-  box-shadow: none !important;
+  box-shadow: var(--p-card-shadow, none) !important;
 }
 
 /* Inner Sub-Cards (Counter Tiles, Transcript Items, Select, Pill Tracks) */
