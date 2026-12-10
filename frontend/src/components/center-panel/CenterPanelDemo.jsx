@@ -14,13 +14,6 @@ export function CenterPanelDemo() {
   const isDark = theme === 'dark';
 
   const isLiveActive = liveStatus === 'recording' && Boolean(currentEmotion.label);
-  const dominantPct = isLiveActive ? Math.round(currentEmotion.confidence * 100) : 0;
-  const dominantText = isLiveActive
-    ? `${currentEmotion.label.toUpperCase()} — ${dominantPct}%`
-    : '';
-  const domColors = isLiveActive
-    ? getEmotionColor(currentEmotion.label, isDark)
-    : { color: isDark ? '#FFFFFF' : '#11161A', soft: 'var(--p-inner)', border: 'var(--p-border)' };
 
   // Keep newest transcript visible at the top
   useEffect(() => {
@@ -48,7 +41,7 @@ export function CenterPanelDemo() {
           </span>
         </div>
 
-        <div className="flex-1 min-h-0 px-3.5 py-2.5 flex flex-col justify-center gap-1.5">
+        <div className="flex-1 min-h-0 p-3 grid grid-rows-4 gap-2">
           {EMOTION_KEYS.map((em) => {
             const pct = isLiveActive ? (currentEmotion.probabilities[em] ?? 0) : 0;
             const ec = getEmotionColor(em, isDark);
@@ -56,15 +49,15 @@ export function CenterPanelDemo() {
             return (
               <div
                 key={em}
-                className="px-3 py-1.5 rounded-lg border flex items-center gap-3 transition-colors"
+                className="px-3.5 rounded-lg border flex items-center gap-3.5 transition-colors"
                 style={{
                   backgroundColor: isDom ? ec.soft : 'var(--p-inner)',
                   borderColor: isDom ? ec.border : 'var(--p-border)',
                 }}
               >
-                <div className="w-20 shrink-0 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: ec.color }} />
-                  <span className="font-body text-[13px] font-semibold text-black dark:text-white">
+                <div className="w-24 shrink-0 flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: ec.color }} />
+                  <span className="font-body text-[13.5px] font-semibold text-black dark:text-white">
                     {em}
                   </span>
                 </div>
@@ -75,7 +68,7 @@ export function CenterPanelDemo() {
                   />
                 </div>
                 <span
-                  className="w-10 text-right font-mono text-[13px] font-bold tabular-nums shrink-0"
+                  className="w-11 text-right font-mono text-[13.5px] font-bold tabular-nums shrink-0"
                   style={{ color: ec.color }}
                 >
                   {pct}%
@@ -83,17 +76,6 @@ export function CenterPanelDemo() {
               </div>
             );
           })}
-
-          {isLiveActive && (
-            <div className="pt-1 flex items-center justify-center">
-              <span
-                className="font-mono text-[13px] font-bold uppercase tracking-[0.14em] tabular-nums"
-                style={{ color: domColors.color }}
-              >
-                {dominantText}
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
