@@ -1,9 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/layout/TopBar';
-import { ModeTabs } from '../components/left-panel/ModeTabs';
 import { LiveStreamPanel } from '../components/left-panel/LiveStreamPanel';
-import { OfflineUploadPanel } from '../components/left-panel/OfflineUploadPanel';
 import { EmotionReadoutCard } from '../components/center-panel/EmotionReadoutCard';
 import { LiveWaveformCard } from '../components/center-panel/LiveWaveformCard';
 import { LiveTranscriptCard } from '../components/center-panel/LiveTranscriptCard';
@@ -14,10 +12,10 @@ import { SessionSummaryModal } from '../components/modals/SessionSummaryModal';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
- * Final Dashboard Layout: #5 Borderless Hairline Grid (Swiss Editorial — Zero Excessive Glow)
+ * Final Dashboard Layout: #5 Borderless Hairline Grid (Swiss Editorial — Live Stream Focused)
  */
 export function DashboardPage() {
-  const { t, mode, activeModal, setActiveModal } = useApp();
+  const { t, activeModal, setActiveModal } = useApp();
 
   return (
     <div
@@ -31,8 +29,7 @@ export function DashboardPage() {
         <main className="flex-1 mt-3 border-t border-light-hairline dark:border-[#19201E] grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-light-hairline dark:divide-[#19201E]">
           {/* Left Column */}
           <section className="lg:col-span-3 p-4 flex flex-col gap-4">
-            <ModeTabs />
-            {mode === 'live' ? <LiveStreamPanel /> : <OfflineUploadPanel />}
+            <LiveStreamPanel />
 
             {/* System & Model Settings in Left Sidebar */}
             <button

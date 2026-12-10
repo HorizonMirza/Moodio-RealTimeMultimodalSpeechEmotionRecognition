@@ -82,23 +82,20 @@ export function MicPermissionModal() {
         <footer className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-gutter-sm pt-gutter-md border-t border-light-hairline dark:border-dark-hairline">
           <button
             type="button"
-            onClick={handleRetry}
+            onClick={() => setActiveModal(null)}
             className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary cursor-pointer"
+          >
+            <span className="font-label text-label-lg uppercase">{t.settings.cancel}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-mint-flat bg-mint-flat text-on-mint-flat cursor-pointer"
           >
             <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
               refresh
             </span>
             <span className="font-label text-label-lg uppercase">{t.micError.retry}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleSwitchOffline}
-            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-mint-flat bg-mint-flat text-on-mint-flat cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
-              upload_file
-            </span>
-            <span className="font-label text-label-lg uppercase">{t.micError.switchOffline}</span>
           </button>
         </footer>
       </div>
