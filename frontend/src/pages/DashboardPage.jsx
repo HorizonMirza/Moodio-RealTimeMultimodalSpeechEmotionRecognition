@@ -17,30 +17,44 @@ export function DashboardPage() {
   const { mode, activeModal } = useApp();
 
   return (
-    <div className="min-h-screen flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary">
-      <TopBar />
+    <div className="relative min-h-screen flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary overflow-x-hidden">
+      {/* Subtle glossy ambient emerald glow in dark mode */}
+      <div className="pointer-events-none fixed inset-0 hidden dark:block overflow-hidden" aria-hidden="true">
+        <div
+          className="absolute -left-32 top-20 w-96 h-96 rounded-full blur-3xl opacity-35"
+          style={{ background: 'radial-gradient(circle, var(--m-glow-strong) 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute -right-32 bottom-16 w-96 h-96 rounded-full blur-3xl opacity-35"
+          style={{ background: 'radial-gradient(circle, var(--m-glow-strong) 0%, transparent 70%)' }}
+        />
+      </div>
 
-      {/* 3-Column Main Dashboard */}
-      <main className="flex-1 p-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
-        {/* Left Column (~25%) */}
-        <section className="lg:col-span-3 flex flex-col gap-gutter-md">
-          <ModeTabs />
-          {mode === 'live' ? <LiveStreamPanel /> : <OfflineUploadPanel />}
-        </section>
+      <div className="relative z-10 flex-1 flex flex-col">
+        <TopBar />
 
-        {/* Center Column (~42%) */}
-        <section className="lg:col-span-5 flex flex-col gap-gutter-md">
-          <EmotionReadoutCard />
-          <LiveWaveformCard />
-          <LiveTranscriptCard />
-        </section>
+        {/* 3-Column Main Dashboard */}
+        <main className="flex-1 p-page-margin grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          {/* Left Column (~25%) */}
+          <section className="lg:col-span-3 flex flex-col gap-gutter-md">
+            <ModeTabs />
+            {mode === 'live' ? <LiveStreamPanel /> : <OfflineUploadPanel />}
+          </section>
 
-        {/* Right Column (~33%) */}
-        <section className="lg:col-span-4 flex flex-col gap-gutter-md">
-          <EmotionCountersCard />
-          <EventLogTableCard />
-        </section>
-      </main>
+          {/* Center Column (~42%) */}
+          <section className="lg:col-span-5 flex flex-col gap-gutter-md">
+            <EmotionReadoutCard />
+            <LiveWaveformCard />
+            <LiveTranscriptCard />
+          </section>
+
+          {/* Right Column (~33%) */}
+          <section className="lg:col-span-4 flex flex-col gap-gutter-md">
+            <EmotionCountersCard />
+            <EventLogTableCard />
+          </section>
+        </main>
+      </div>
 
       {activeModal === 'settings' && <SettingsModal />}
       {activeModal === 'summary' && <SessionSummaryModal />}

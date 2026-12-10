@@ -6,6 +6,8 @@ import {
   LIVE_SIMULATION_SCRIPT,
   OFFLINE_BATCH_SEGMENTS,
 } from '../data/mockSession';
+import { playButtonSound } from '../utils/soundEngine';
+import { GREEN_THEMES } from '../data/greenThemes';
 
 const AppContext = createContext(null);
 
@@ -17,12 +19,24 @@ function formatNowTime() {
   return d.toTimeString().slice(0, 8);
 }
 
+function getInitialScreenFromUrl() {
+  if (typeof window === 'undefined') return 'welcome';
+  const path = window.location.pathname.toLowerCase();
+  if (path === '/app' || path.startsWith('/app/')) {
+    return 'dashboard';
+  }
+  return 'welcome';
+}
+
 export function AppProvider({ children }) {
-  const [screen, setScreen] = useState('welcome'); // 'welcome' | 'initializing' | 'dashboard'
+  const [screen, setScreenState] = useState(getInitialScreenFromUrl); // 'welcome' | 'initializing' | 'dashboard'
   const [mode, setMode] = useState('live'); // 'live' | 'offline'
   const [theme, setTheme] = useState('dark'); // 'dark' | 'light'
+  const [greenThemeId, setGreenThemeId] = useState(2); // Locked to #2 Electric Jade Luxe
+  const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
   const [lang, setLang] = useState('en'); // 'en' | 'id'
   const [isMuted, setIsMuted] = useState(false);
+  const [soundPreset, setSoundPreset] = useState(1);
 
   // Live session state
   const [liveStatus, setLiveStatus] = useState('idle'); // 'idle' | 'recording'
@@ -62,6 +76,65 @@ export function AppProvider({ children }) {
 
   const liveScriptIndexRef = useRef(0);
   const batchTimerRef = useRef(null);
+
+  const setScreen = (nextScreen) => {
+    setScreenState(nextScreen);
+    if (typeof window !== 'undefined') {
+      const targetPath = nextScreen === 'welcome' ? '/welcome' : '/app';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+  };
+
+  // Sync URL on initial load (/ -> /welcome) and handle browser Back/Forward
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const path = window.location.pathname.toLowerCase();
+    if (path !== '/welcome' && path !== '/app') {
+      window.history.replaceState({}, '', '/welcome');
+      setScreenState('welcome');
+    }
+
+    const onPopState = () => {
+      const next = window.location.pathname.toLowerCase();
+      setScreenState(next === '/app' ? 'dashboard' : 'welcome');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Sync browser tab title
+  useEffect(() => {
+    document.title = screen === 'welcome' ? 'Moodio - Welcome' : 'Moodio - App';
+  }, [screen]);
+
+  // Global button click sound across the entire application
+  useEffect(() => {
+    const handleGlobalClick = (e) => {
+      if (isMuted) return;
+      const btn = e.target?.closest?.('button');
+      if (!btn || btn.disabled) return;
+      if (btn.dataset.skipGlobalSound === 'true') return;
+      playButtonSound(soundPreset);
+    };
+    document.addEventListener('click', handleGlobalClick, true);
+    return () => document.removeEventListener('click', handleGlobalClick, true);
+  }, [soundPreset, isMuted]);
+
+  // Sync glossy green CSS variables across the entire app
+  useEffect(() => {
+    const active = GREEN_THEMES.find((g) => g.id === greenThemeId) || GREEN_THEMES[0];
+    const root = document.documentElement;
+    Object.entries(active.vars).forEach(([key, val]) => {
+      root.style.setProperty(key, val);
+    });
+  }, [greenThemeId]);
+
+  // Sync glossy rim-light style attribute across the entire app
+  useEffect(() => {
+    document.documentElement.setAttribute('data-rim-style', String(rimStyle));
+  }, [rimStyle]);
 
   // Sync dark class on <html>
   useEffect(() => {
@@ -307,12 +380,18 @@ export function AppProvider({ children }) {
       toggleLang,
       theme,
       toggleTheme,
+      greenThemeId,
+      setGreenThemeId,
+      rimStyle,
+      setRimStyle,
       screen,
       setScreen,
       mode,
       setMode,
       isMuted,
       toggleMute,
+      soundPreset,
+      setSoundPreset,
       liveStatus,
       elapsedSeconds,
       startLiveRecording,
@@ -338,9 +417,12 @@ export function AppProvider({ children }) {
     [
       lang,
       theme,
+      greenThemeId,
+      rimStyle,
       screen,
       mode,
       isMuted,
+      soundPreset,
       liveStatus,
       elapsedSeconds,
       offlineStatus,

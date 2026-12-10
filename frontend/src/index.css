@@ -2,16 +2,129 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  * {
-    box-shadow: none !important;
-  }
+:root {
+  --m-canvas: 3 11 9;
+  --m-surface: 7 24 18;
+  --m-elevated: 14 59 46;
+  --m-hairline: 23 77 56;
+  --m-track: 18 62 47;
+  --m-accent: 94 190 151;
+  --m-accent-deep: 46 125 91;
+  --m-text-mint: 214 247 232;
+  --m-glow: rgba(94, 190, 151, 0.42);
+  --m-glow-strong: rgba(94, 190, 151, 0.65);
+  --m-ray-a: #0B2D22;
+  --m-ray-b: #051510;
+  --m-ray-stroke: #174D38;
+}
 
+@layer base {
   html,
   body,
   #root {
     min-height: 100vh;
   }
+}
+
+/* === GLOSSY ELECTRIC JADE RIM-LIGHT DEMOS (1-5) ACROSS ENTIRE APP === */
+/* Deep dark obsidian interior with luminous Electric Jade (#00E599) edge sheen */
+
+.dark article,
+.dark [role='dialog'],
+.dark [role='alertdialog'] {
+  background-color: #030e0a !important;
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+/* RIM #1: Top Rim-Light (Exact match to reference #071D16 pill crop) */
+.dark[data-rim-style='1'] article,
+.dark[data-rim-style='1'] [role='dialog'],
+.dark[data-rim-style='1'] [role='alertdialog'] {
+  background: linear-gradient(180deg, rgba(0, 229, 153, 0.14) 0%, #04130e 22%, #020a07 100%) !important;
+  border-color: rgba(0, 229, 153, 0.35) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(180, 255, 225, 0.72),
+    inset 0 14px 26px -12px rgba(0, 229, 153, 0.52),
+    0 -2px 16px -6px rgba(0, 229, 153, 0.35),
+    0 14px 32px -12px rgba(0, 0, 0, 0.92);
+}
+
+/* RIM #2: Full Perimeter Rim Glow */
+.dark[data-rim-style='2'] article,
+.dark[data-rim-style='2'] [role='dialog'],
+.dark[data-rim-style='2'] [role='alertdialog'] {
+  background: radial-gradient(circle at 50% 0%, rgba(0, 229, 153, 0.12) 0%, #030e0a 58%, #020806 100%) !important;
+  border-color: rgba(0, 229, 153, 0.62) !important;
+  box-shadow:
+    inset 0 0 18px -4px rgba(0, 229, 153, 0.42),
+    inset 0 1px 0 rgba(201, 255, 234, 0.7),
+    0 0 18px -4px rgba(0, 229, 153, 0.45),
+    0 12px 28px -12px rgba(0, 0, 0, 0.9);
+}
+
+/* RIM #3: Glass Rim + Specular Edge */
+.dark[data-rim-style='3'] article,
+.dark[data-rim-style='3'] [role='dialog'],
+.dark[data-rim-style='3'] [role='alertdialog'] {
+  background: linear-gradient(135deg, rgba(0, 229, 153, 0.18) 0%, rgba(4, 22, 16, 0.95) 30%, #020a07 75%, rgba(0, 229, 153, 0.08) 100%) !important;
+  border-color: rgba(160, 255, 220, 0.38) !important;
+  box-shadow:
+    inset 1px 1px 0 rgba(210, 255, 238, 0.65),
+    inset -1px -1px 0 rgba(0, 229, 153, 0.25),
+    inset 0 12px 24px -14px rgba(0, 229, 153, 0.48),
+    0 10px 28px -10px rgba(0, 0, 0, 0.9);
+}
+
+/* RIM #4: Deep Obsidian Subtle Rim */
+.dark[data-rim-style='4'] article,
+.dark[data-rim-style='4'] [role='dialog'],
+.dark[data-rim-style='4'] [role='alertdialog'] {
+  background: linear-gradient(180deg, rgba(0, 229, 153, 0.07) 0%, #030d09 18%, #020806 100%) !important;
+  border-color: rgba(0, 229, 153, 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(0, 229, 153, 0.65),
+    inset 0 8px 18px -12px rgba(0, 229, 153, 0.38),
+    0 10px 24px -12px rgba(0, 0, 0, 0.9);
+}
+
+/* RIM #5: High-Intensity Jade Studio Rim */
+.dark[data-rim-style='5'] article,
+.dark[data-rim-style='5'] [role='dialog'],
+.dark[data-rim-style='5'] [role='alertdialog'] {
+  background: linear-gradient(180deg, rgba(0, 229, 153, 0.24) 0%, #051b13 24%, #020a07 85%, rgba(0, 229, 153, 0.1) 100%) !important;
+  border-color: rgba(0, 229, 153, 0.78) !important;
+  box-shadow:
+    inset 0 2px 0 rgba(215, 255, 238, 0.9),
+    inset 0 18px 34px -12px rgba(0, 229, 153, 0.65),
+    0 0 26px -4px rgba(0, 229, 153, 0.55),
+    0 16px 36px -10px rgba(0, 0, 0, 0.95);
+}
+
+.dark header {
+  background: linear-gradient(180deg, rgba(0, 229, 153, 0.1) 0%, #030d09 100%) !important;
+  border-bottom-color: rgba(0, 229, 153, 0.35) !important;
+  box-shadow:
+    inset 0 -1px 0 rgba(0, 229, 153, 0.28),
+    0 6px 24px -10px rgba(0, 229, 153, 0.35);
+}
+
+.dark button.bg-mint-flat,
+.glossy-emerald-btn {
+  background: linear-gradient(180deg, #1affab 0%, #00e599 45%, #00a86b 100%) !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
+    0 0 22px -4px rgba(0, 229, 153, 0.55);
+}
+
+.dark button.bg-mint-flat:hover,
+.glossy-emerald-btn:hover {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    0 0 32px -2px rgba(0, 229, 153, 0.8);
+}
+
+.dark .bg-dark-elevated {
+  box-shadow: inset 0 1px 0 rgba(180, 255, 225, 0.32);
 }
 
 .material-symbols-outlined {
@@ -74,3 +187,125 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
 ::-webkit-scrollbar-thumb:hover {
   background: #1e3f33;
 }
+
+/* Welcome Page Background & Button Hover Animations */
+@keyframes waveDrift {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes eqPulse {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes scanSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.animate-wave-drift {
+  animation: waveDrift 18s linear infinite;
+}
+
+.animate-wave-drift-slow {
+  animation: waveDrift 28s linear infinite reverse;
+}
+
+.animate-eq-bar {
+  transform-origin: center;
+  animation: eqPulse 2.4s ease-in-out infinite;
+}
+
+.bg-dot-matrix {
+  background-image: radial-gradient(rgba(94, 190, 151, 0.24) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.hover-scanline-btn:hover .scanline-bar {
+  animation: scanSweep 0.65s ease-out forwards;
+}
+
+@keyframes rippleExpand {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes spinSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes glitchJitter {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-2px, 1px);
+  }
+  40% {
+    transform: translate(2px, -1px);
+  }
+  60% {
+    transform: translate(-1px, -1px);
+  }
+  80% {
+    transform: translate(1px, 1px);
+  }
+}
+
+@keyframes btnWaveDance {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-ripple-slow {
+  animation: rippleExpand 5.5s ease-out infinite;
+}
+
+.animate-spin-very-slow {
+  animation: spinSlow 45s linear infinite;
+}
+
+.hover-glitch-btn:hover {
+  animation: glitchJitter 0.22s steps(2) 1;
+}
+
+.hover-wave-btn:hover .btn-wave-bar {
+  animation: btnWaveDance 0.45s ease-in-out infinite;
+}
+
+.hover-ripple-btn:hover .btn-ripple-ring {
+  animation: rippleExpand 0.6s ease-out forwards;
+}
+
+
