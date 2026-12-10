@@ -19,7 +19,7 @@ pip install -r backend/requirements.txt
 ## 3. Jalankan Server Backend
 Jalankan dari folder root repository:
 ```powershell
-uvicorn backend.server:app --host 127.0.0.1 --port 8000
+uvicorn backend.server:app --host 127.0.0.1 --port 8008
 ```
 
 ## 4. Jalankan Frontend
@@ -28,5 +28,5 @@ Di terminal terpisah:
 cd frontend
 npm run dev
 ```
-- Jika backend aktif & file `.pth` terdeteksi (`GET http://127.0.0.1:8000/api/health` → `"model_loaded": true`), tombol **`START MIC`** otomatis merekam mikrofon asli (PCM 16kHz) dan mengirimkannya lewat WebSocket `ws://127.0.0.1:8000/ws/stream` ke model `SERInferenceEngine`.
+- Jika backend aktif & file `.pth` terdeteksi (`GET http://127.0.0.1:8008/api/health` → `"model_loaded": true`), tombol **`START MIC`** otomatis merekam mikrofon asli (PCM 16kHz) dan mengirimkannya lewat WebSocket `ws://127.0.0.1:8008/ws/stream` ke model `SERInferenceEngine`.
 - Jika backend belum dijalankan atau file `.pth` belum ditaruh di `backend/checkpoints/`, frontend otomatis fallback ke mode simulasi demo agar UI tetap bisa digunakan dengan lancar.

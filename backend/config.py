@@ -49,7 +49,7 @@ def discover_checkpoint_path() -> Path | None:
 @dataclass(frozen=True)
 class BackendSettings:
     host: str = os.getenv("MOODIO_HOST", "127.0.0.1")
-    port: int = int(os.getenv("MOODIO_PORT", "8000"))
+    port: int = int(os.getenv("MOODIO_PORT", "8008"))
     device: str = os.getenv("MOODIO_DEVICE", "auto")
     feature_precision: str | None = os.getenv("MOODIO_FEATURE_PRECISION") or None
     whisper_precision: str | None = os.getenv("MOODIO_WHISPER_PRECISION") or None
