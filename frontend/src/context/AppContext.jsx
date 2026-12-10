@@ -70,8 +70,8 @@ export function AppProvider({ children }) {
   // Settings
   const [settings, setSettings] = useState({
     audioInput: AUDIO_DEVICES[0],
-    slidingWindow: '3.0s',
-    confidenceThreshold: 0.75,
+    slidingWindow: '1.0s',
+    confidenceThreshold: 0.0,
     csDummyAutoResponse: true,
   });
 
