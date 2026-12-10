@@ -34,7 +34,7 @@ export function CenterPanelDemo() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* 1. CURRENT EMOTION — Split Header Monitor with Enlarged 4-Emotion Bars */}
+      {/* 1. CURRENT EMOTION — Split Header Monitor with Dominant Headline + Enlarged 4-Emotion Bars */}
       <div
         className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
@@ -46,44 +46,47 @@ export function CenterPanelDemo() {
           <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
             {t.center.currentEmotion}
           </span>
-          <span
-            className="font-mono text-[12px] font-bold uppercase tabular-nums"
+        </div>
+
+        <div className="flex-1 min-h-0 px-4 py-3 flex flex-col justify-between gap-2">
+          <h2
+            className="font-display text-headline-lg font-bold uppercase leading-none shrink-0"
             style={{ color: domColors.color }}
           >
             {dominantText}
-          </span>
-        </div>
+          </h2>
 
-        <div className="flex-1 min-h-0 px-5 py-4 flex flex-col justify-between gap-2">
-          {EMOTION_KEYS.map((em) => {
-            const pct = currentEmotion.probabilities[em] ?? 0;
-            const ec = getEmotionColor(em, isDark);
-            return (
-              <div key={em} className="flex items-center gap-4">
-                <div className="w-24 shrink-0 flex items-center gap-2">
+          <div className="flex-1 min-h-0 flex flex-col justify-between gap-1.5 pt-1">
+            {EMOTION_KEYS.map((em) => {
+              const pct = currentEmotion.probabilities[em] ?? 0;
+              const ec = getEmotionColor(em, isDark);
+              return (
+                <div key={em} className="flex items-center gap-3.5">
+                  <div className="w-24 shrink-0 flex items-center gap-2">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: ec.color }}
+                    />
+                    <span className="font-body text-[14px] font-semibold text-black dark:text-white">
+                      {em}
+                    </span>
+                  </div>
+                  <div className="flex-1 h-3 rounded-full bg-light-track dark:bg-white/10 overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-500 ease-out"
+                      style={{ width: `${pct}%`, backgroundColor: ec.color }}
+                    />
+                  </div>
                   <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: ec.color }}
-                  />
-                  <span className="font-body text-[14px] font-semibold text-black dark:text-white">
-                    {em}
+                    className="w-12 text-right font-mono text-[14px] font-bold tabular-nums shrink-0"
+                    style={{ color: ec.color }}
+                  >
+                    {pct}%
                   </span>
                 </div>
-                <div className="flex-1 h-3.5 rounded-full bg-light-track dark:bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500 ease-out"
-                    style={{ width: `${pct}%`, backgroundColor: ec.color }}
-                  />
-                </div>
-                <span
-                  className="w-12 text-right font-mono text-[14px] font-bold tabular-nums shrink-0"
-                  style={{ color: ec.color }}
-                >
-                  {pct}%
-                </span>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
 
