@@ -7,6 +7,7 @@ Command-line entry point for staged speech-emotion model training.
 from __future__ import annotations
 
 import copy
+import logging
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -28,6 +29,8 @@ from src.preprocessing import (
 )
 from src.trainer import SERTrainer
 from src.utils import configure_logging, prepare_runtime
+
+log = logging.getLogger(__name__)
 
 
 def _validate_transfer_compatibility(
@@ -282,6 +285,20 @@ def _load_pretrained_model(
 
     if isinstance(checkpoint_config, Mapping):
         _validate_transfer_compatibility(checkpoint_config, config)
+        checkpoint_execution = checkpoint_config.get("feature_execution")
+        runtime_execution = config.get("feature_execution")
+
+        if (
+            isinstance(checkpoint_execution, Mapping)
+            and isinstance(runtime_execution, Mapping)
+            and checkpoint_execution.get("resolved_precisions")
+            != runtime_execution.get("resolved_precisions")
+        ):
+            log.warning(
+                "Feature precision differs from the source checkpoint: %s -> %s",
+                checkpoint_execution.get("resolved_precisions"),
+                runtime_execution.get("resolved_precisions"),
+            )
 
     model = build_model(
         config,
@@ -363,6 +380,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             stage="pretraining",
         )
         pretraining_extractors = FrozenFeatureExtractors(pretraining_config)
+        pretraining_config["feature_execution"] = copy.deepcopy(
+            pretraining_extractors.execution_metadata
+        )
         checkpoint_path = _run_pretraining(
             pretraining_config,
             pretraining_extractors,
@@ -379,6 +399,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             checkpoint_path = finetuning_config["pretraining_checkpoint"]
 
         finetuning_extractors = FrozenFeatureExtractors(finetuning_config)
+        finetuning_config["feature_execution"] = copy.deepcopy(
+            finetuning_extractors.execution_metadata
+        )
         _run_fine_tuning(
             finetuning_config,
             finetuning_extractors,
