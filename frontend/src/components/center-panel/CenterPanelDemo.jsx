@@ -4,21 +4,21 @@ import { EMOTION_KEYS } from '../../data/mockSession';
 import { getEmotionColor } from '../../data/emotionColors';
 
 /**
- * Final Center Column: #10 Split Header Monitor (Matches Left Sidebar)
- * - Larger, full-height 4-emotion probability bars (Happy=Blue, Sad=Yellow, Angry=Red, Neutral=Green)
- * - Live Transcript with newest entry at the TOP and color-coded left stripe
+ * Final Center Column: Split Header Monitor
+ * - CURRENT EMOTION: 4-Row Sleek Horizontal Pill Tiles (#3) + Dominant Emotion label at bottom (only when live)
+ * - LIVE TRANSCRIPT: Newest entry at TOP with color-coded left stripe
  */
 export function CenterPanelDemo() {
-  const { t, theme, currentEmotion, transcripts } = useApp();
+  const { t, theme, liveStatus, currentEmotion, transcripts } = useApp();
   const scrollRef = useRef(null);
   const isDark = theme === 'dark';
 
-  const hasEmotion = Boolean(currentEmotion.label);
-  const dominantPct = hasEmotion ? Math.round(currentEmotion.confidence * 100) : 0;
-  const dominantText = hasEmotion
+  const isLiveActive = liveStatus === 'recording' && Boolean(currentEmotion.label);
+  const dominantPct = isLiveActive ? Math.round(currentEmotion.confidence * 100) : 0;
+  const dominantText = isLiveActive
     ? `${currentEmotion.label.toUpperCase()} — ${dominantPct}%`
-    : `${t.center.standby} — 0%`;
-  const domColors = hasEmotion
+    : '';
+  const domColors = isLiveActive
     ? getEmotionColor(currentEmotion.label, isDark)
     : { color: isDark ? '#FFFFFF' : '#11161A', soft: 'var(--p-inner)', border: 'var(--p-border)' };
 
@@ -34,7 +34,7 @@ export function CenterPanelDemo() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* 1. CURRENT EMOTION — Split Header Monitor with Dominant Headline + Enlarged 4-Emotion Bars */}
+      {/* 1. CURRENT EMOTION — Split Header + 4-Row Pill Tiles + Dominant Emotion at Bottom when Active */}
       <div
         className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
@@ -48,45 +48,52 @@ export function CenterPanelDemo() {
           </span>
         </div>
 
-        <div className="flex-1 min-h-0 px-4 py-3 flex flex-col justify-between gap-2">
-          <h2
-            className="font-display text-headline-lg font-bold uppercase leading-none shrink-0"
-            style={{ color: domColors.color }}
-          >
-            {dominantText}
-          </h2>
-
-          <div className="flex-1 min-h-0 flex flex-col justify-between gap-1.5 pt-1">
-            {EMOTION_KEYS.map((em) => {
-              const pct = currentEmotion.probabilities[em] ?? 0;
-              const ec = getEmotionColor(em, isDark);
-              return (
-                <div key={em} className="flex items-center gap-3.5">
-                  <div className="w-24 shrink-0 flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: ec.color }}
-                    />
-                    <span className="font-body text-[14px] font-semibold text-black dark:text-white">
-                      {em}
-                    </span>
-                  </div>
-                  <div className="flex-1 h-3 rounded-full bg-light-track dark:bg-white/10 overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500 ease-out"
-                      style={{ width: `${pct}%`, backgroundColor: ec.color }}
-                    />
-                  </div>
-                  <span
-                    className="w-12 text-right font-mono text-[14px] font-bold tabular-nums shrink-0"
-                    style={{ color: ec.color }}
-                  >
-                    {pct}%
+        <div className="flex-1 min-h-0 px-3.5 py-2.5 flex flex-col justify-center gap-1.5">
+          {EMOTION_KEYS.map((em) => {
+            const pct = isLiveActive ? (currentEmotion.probabilities[em] ?? 0) : 0;
+            const ec = getEmotionColor(em, isDark);
+            const isDom = isLiveActive && currentEmotion.label === em;
+            return (
+              <div
+                key={em}
+                className="px-3 py-1.5 rounded-lg border flex items-center gap-3 transition-colors"
+                style={{
+                  backgroundColor: isDom ? ec.soft : 'var(--p-inner)',
+                  borderColor: isDom ? ec.border : 'var(--p-border)',
+                }}
+              >
+                <div className="w-20 shrink-0 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: ec.color }} />
+                  <span className="font-body text-[13px] font-semibold text-black dark:text-white">
+                    {em}
                   </span>
                 </div>
-              );
-            })}
-          </div>
+                <div className="flex-1 h-2.5 rounded-full bg-light-track dark:bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500 ease-out"
+                    style={{ width: `${pct}%`, backgroundColor: ec.color }}
+                  />
+                </div>
+                <span
+                  className="w-10 text-right font-mono text-[13px] font-bold tabular-nums shrink-0"
+                  style={{ color: ec.color }}
+                >
+                  {pct}%
+                </span>
+              </div>
+            );
+          })}
+
+          {isLiveActive && (
+            <div className="pt-1 flex items-center justify-center">
+              <span
+                className="font-mono text-[13px] font-bold uppercase tracking-[0.14em] tabular-nums"
+                style={{ color: domColors.color }}
+              >
+                {dominantText}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 

@@ -51,19 +51,16 @@ export function DashboardPage() {
       <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
         <TopBar />
 
-        {/* Clean 3-Column Fixed Grid (No border-t or divide-x lines between cards) */}
+        {/* Clean 3-Column Fixed Grid */}
         <main className="flex-1 min-h-0 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
-          {/* Left Column (Split Header USER & CUSTOMER SERVICE + Fixed AUDIO CONFIGURATION + START MIC) */}
           <section className="lg:col-span-3 flex flex-col gap-3 min-h-0 overflow-hidden">
             <LiveStreamPanel />
           </section>
 
-          {/* Center Column (#10 Split Header Monitor + 4-Emotion Color Bars + Newest-First Live Transcript) */}
           <section className="lg:col-span-5 flex flex-col gap-3 min-h-0 overflow-hidden">
             <CenterPanelDemo />
           </section>
 
-          {/* Right Column (4-Emotion Color-Coded Counters & Event Log Table) */}
           <section className="lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-hidden">
             <RightPanelDemo />
           </section>
