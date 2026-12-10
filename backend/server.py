@@ -1,0 +1,230 @@
+"""FastAPI + WebSocket server bridging the Moodio React UI and SERInferenceEngine."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from contextlib import asynccontextmanager
+from typing import Any
+
+import numpy as np
+from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from backend.config import BackendSettings
+from backend.service import MoodioEngineService
+
+logger = logging.getLogger("moodio.backend")
+logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(name)s: %(message)s")
+
+settings = BackendSettings()
+engine_service = MoodioEngineService(settings=settings)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    status = engine_service.load()
+    if status["model_loaded"]:
+        logger.info(
+            "SERInferenceEngine loaded (%s) on device=%s, labels=%s",
+            status["checkpoint_path"],
+            status["device"],
+            status["labels"],
+        )
+    else:
+        logger.warning("Server started without loaded checkpoint: %s", status["error"])
+    yield
+
+
+app = FastAPI(
+    title="Moodio Real-Time Multimodal SER API",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ReloadRequest(BaseModel):
+    checkpoint_path: str | None = None
+
+
+@app.get("/api/health")
+async def get_health() -> dict[str, Any]:
+    return engine_service.health()
+
+
+@app.post("/api/reload")
+async def reload_checkpoint(body: ReloadRequest | None = None) -> dict[str, Any]:
+    override = body.checkpoint_path if body else None
+    return await asyncio.to_thread(engine_service.load, override)
+
+
+@app.post("/api/predict/pcm")
+async def predict_pcm_http(
+    request: Request,
+    x_sample_rate: int = Header(default=16000),
+    x_transcript: str | None = Header(default=None),
+) -> dict[str, Any]:
+    raw_bytes = await request.body()
+    if not raw_bytes or len(raw_bytes) % 4 != 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Body must contain little-endian float32 PCM samples (byte length divisible by 4).",
+        )
+
+    waveform = np.frombuffer(raw_bytes, dtype="<f4").copy()
+    result = await asyncio.to_thread(
+        engine_service.predict_pcm,
+        waveform,
+        x_sample_rate,
+        transcript=x_transcript,
+    )
+    if result.get("type") == "error":
+        raise HTTPException(status_code=503, detail=result.get("message"))
+    return result
+
+
+@app.websocket("/ws/stream")
+async def stream_audio_websocket(websocket: WebSocket) -> None:
+    """
+    Real-time sliding-window PCM streaming endpoint.
+
+    Protocol:
+    - Client sends JSON text messages:
+      {"type": "config", "sliding_window_sec": 1.0, "sample_rate": 16000}
+      {"type": "reset"}
+    - Client sends binary frames:
+      little-endian float32 mono PCM audio at `sample_rate` (default 16000 Hz)
+    - Server emits JSON messages:
+      {"type": "ready", ...health}
+      {"type": "prediction", "label": "Happy", "confidence": 0.86, "probabilities": {...}, "transcript": "..."}
+      {"type": "skipped", "reason": "silence" | "empty_transcript"}
+      {"type": "error", "message": "..."}
+    """
+    await websocket.accept()
+    await websocket.send_json({"type": "ready", **engine_service.health()})
+
+    sample_rate = engine_service.sample_rate
+    sliding_window_sec = 1.0
+    max_context_sec = min(settings.context_window_seconds, engine_service.max_duration_seconds)
+
+    ring_buffer = np.zeros(0, dtype=np.float32)
+    samples_since_infer = 0
+    inference_busy = False
+    last_transcript = ""
+
+    async def run_inference_task(audio_snapshot: np.ndarray, sr: int) -> None:
+        nonlocal inference_busy, last_transcript
+        try:
+            result = await asyncio.to_thread(engine_service.predict_pcm, audio_snapshot, sr)
+            if result.get("type") == "prediction":
+                text = str(result.get("transcript") or "").strip()
+                if text:
+                    last_transcript = text
+                await websocket.send_json(result)
+            elif result.get("type") == "error":
+                await websocket.send_json(result)
+        except Exception as exc:  # noqa: BLE001
+            err_msg = str(exc)
+            # Empty Whisper transcript on brief noise should be skipped silently instead of crashing stream
+            if "empty transcript" in err_msg.lower():
+                try:
+                    await websocket.send_json({"type": "skipped", "reason": "empty_transcript"})
+                except Exception:  # noqa: BLE001
+                    pass
+            else:
+                logger.warning("WebSocket inference error: %s", err_msg)
+                try:
+                    await websocket.send_json({"type": "error", "message": err_msg})
+                except Exception:  # noqa: BLE001
+                    pass
+        finally:
+            inference_busy = False
+
+    try:
+        while True:
+            message = await websocket.receive()
+
+            if message.get("type") == "websocket.disconnect":
+                break
+
+            if "text" in message and message["text"]:
+                try:
+                    payload = json.loads(message["text"])
+                except json.JSONDecodeError:
+                    continue
+
+                msg_type = payload.get("type")
+                if msg_type == "config":
+                    win = float(payload.get("sliding_window_sec", sliding_window_sec))
+                    sliding_window_sec = max(0.5, min(win, 5.0))
+                    if "sample_rate" in payload:
+                        sample_rate = int(payload["sample_rate"])
+                elif msg_type == "reset":
+                    ring_buffer = np.zeros(0, dtype=np.float32)
+                    samples_since_infer = 0
+                    last_transcript = ""
+                continue
+
+            raw_bytes = message.get("bytes")
+            if not raw_bytes or len(raw_bytes) < 4:
+                continue
+
+            usable_len = len(raw_bytes) - (len(raw_bytes) % 4)
+            chunk = np.frombuffer(raw_bytes[:usable_len], dtype="<f4")
+            if chunk.size == 0:
+                continue
+
+            # Append to rolling ring buffer capped at max_context_sec
+            max_samples = int(max_context_sec * sample_rate)
+            ring_buffer = np.concatenate((ring_buffer, chunk))
+            if ring_buffer.size > max_samples:
+                ring_buffer = ring_buffer[-max_samples:]
+
+            samples_since_infer += chunk.size
+            hop_samples = int(sliding_window_sec * sample_rate)
+            min_samples = int(settings.min_audio_seconds * sample_rate)
+
+            if (
+                not inference_busy
+                and samples_since_infer >= hop_samples
+                and ring_buffer.size >= min_samples
+            ):
+                samples_since_infer = 0
+                if not engine_service.is_ready:
+                    await websocket.send_json(
+                        {
+                            "type": "error",
+                            "message": engine_service.load_error or "Model checkpoint belum dimuat.",
+                        }
+                    )
+                    continue
+
+                inference_busy = True
+                snapshot = ring_buffer.copy()
+                asyncio.create_task(run_inference_task(snapshot, sample_rate))
+
+    except WebSocketDisconnect:
+        logger.info("WebSocket client disconnected cleanly.")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("WebSocket loop ended with error: %s", exc)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        "backend.server:app",
+        host=settings.host,
+        port=settings.port,
+        reload=False,
+    )

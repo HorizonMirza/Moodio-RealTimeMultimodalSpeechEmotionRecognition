@@ -11,6 +11,7 @@ import { GREEN_THEMES } from '../data/greenThemes';
 import { FONT_PRESETS } from '../data/styleDemos';
 import { COLOR_PALETTES } from '../data/colorPalettes';
 import { APP_WELCOME_MATCH_DEMOS } from '../data/appWelcomeMatchDemos';
+import { MoodioAudioStreamClient, fetchBackendHealth } from '../utils/audioStreamClient';
 
 const AppContext = createContext(null);
 
@@ -52,6 +53,8 @@ export function AppProvider({ children }) {
 
   // Live session state
   const [liveStatus, setLiveStatus] = useState('idle'); // 'idle' | 'recording'
+  const [engineMode, setEngineMode] = useState('demo_fallback'); // 'live_model' | 'demo_fallback'
+  const [backendHealth, setBackendHealth] = useState(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   // Offline upload state
@@ -88,6 +91,24 @@ export function AppProvider({ children }) {
 
   const liveScriptIndexRef = useRef(0);
   const batchTimerRef = useRef(null);
+  const streamClientRef = useRef(null);
+  const lastLiveTranscriptRef = useRef('');
+
+  // Check backend health once on startup
+  useEffect(() => {
+    let active = true;
+    fetchBackendHealth().then((info) => {
+      if (!active) return;
+      setBackendHealth(info);
+      if (info?.model_loaded) {
+        setEngineMode('live_model');
+      }
+    });
+    return () => {
+      active = false;
+      streamClientRef.current?.stop();
+    };
+  }, []);
 
   const setScreen = (nextScreen) => {
     setScreenState(nextScreen);
@@ -222,9 +243,19 @@ export function AppProvider({ children }) {
     return () => clearInterval(id);
   }, [liveStatus]);
 
-  // Live mock inference stream
+  // Push updated slidingWindow to active WebSocket stream when running live model
   useEffect(() => {
-    if (liveStatus !== 'recording') return undefined;
+    if (liveStatus === 'recording' && engineMode === 'live_model' && streamClientRef.current) {
+      const parsedSec = parseFloat(settings.slidingWindow);
+      if (Number.isFinite(parsedSec) && parsedSec > 0) {
+        streamClientRef.current.updateSlidingWindow(parsedSec);
+      }
+    }
+  }, [liveStatus, engineMode, settings.slidingWindow]);
+
+  // Live mock inference stream (runs ONLY when backend/.pth is unavailable — automatic demo fallback)
+  useEffect(() => {
+    if (liveStatus !== 'recording' || engineMode === 'live_model') return undefined;
 
     const pushNextUtterance = () => {
       const idx = liveScriptIndexRef.current % LIVE_SIMULATION_SCRIPT.length;
@@ -286,9 +317,12 @@ export function AppProvider({ children }) {
       clearTimeout(initialTimeout);
       clearInterval(intervalId);
     };
-  }, [liveStatus, settings.slidingWindow, settings.confidenceThreshold, settings.csDummyAutoResponse]);
+  }, [liveStatus, engineMode, settings.slidingWindow, settings.confidenceThreshold, settings.csDummyAutoResponse]);
 
   const resetSession = () => {
+    streamClientRef.current?.stop();
+    streamClientRef.current = null;
+    lastLiveTranscriptRef.current = '';
     setLiveStatus('idle');
     if (batchTimerRef.current) {
       clearInterval(batchTimerRef.current);
@@ -313,12 +347,100 @@ export function AppProvider({ children }) {
     setSessionId(`SES-2026-${randomCode}`);
   };
 
-  const startLiveRecording = () => {
+  const startLiveRecording = async () => {
     setMode('live');
+    streamClientRef.current?.stop();
+    streamClientRef.current = null;
+    lastLiveTranscriptRef.current = '';
+
+    const health = await fetchBackendHealth();
+    setBackendHealth(health);
+
+    if (health?.model_loaded) {
+      const parsedSec = parseFloat(settings.slidingWindow);
+      const slidingSec = Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 1.0;
+
+      const client = new MoodioAudioStreamClient({
+        slidingWindowSec: slidingSec,
+        onPrediction: (pred) => {
+          const timestamp = formatNowTime();
+          const entryId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+          setCurrentEmotion({
+            label: pred.label,
+            confidence: pred.confidence,
+            probabilities: pred.probabilities || INITIAL_PROBS,
+          });
+
+          const cleanText = String(pred.transcript || '').trim();
+          const isDuplicateText =
+            cleanText && cleanText.toLowerCase() === lastLiveTranscriptRef.current.toLowerCase();
+
+          if (cleanText && !isDuplicateText) {
+            lastLiveTranscriptRef.current = cleanText;
+
+            setTranscripts((prev) => [
+              {
+                id: entryId,
+                timestamp,
+                speaker: 'USER',
+                emotion: pred.label,
+                confidence: pred.confidence,
+                text: cleanText,
+              },
+              ...prev,
+            ]);
+
+            setCounters((prev) => ({
+              ...prev,
+              [pred.label]: (prev[pred.label] || 0) + 1,
+            }));
+
+            setEventLogs((prev) => [
+              {
+                id: entryId,
+                timestamp,
+                source: 'USER',
+                emotion: pred.label,
+                confidence: pred.confidence,
+                transcript: cleanText,
+              },
+              ...prev,
+            ]);
+          }
+        },
+        onError: () => {
+          // Keep session alive; transient silence/ASR notices are non-fatal
+        },
+        onClose: () => {
+          setLiveStatus('idle');
+        },
+      });
+
+      try {
+        await client.start();
+        streamClientRef.current = client;
+        setEngineMode('live_model');
+        setLiveStatus('recording');
+        return;
+      } catch (err) {
+        client.stop();
+        if (err?.code === 'MIC_DENIED' || err?.code === 'MIC_UNAVAILABLE') {
+          setActiveModal('mic_error');
+          setLiveStatus('idle');
+          return;
+        }
+        // WebSocket dropped — fall back gracefully to demo mode
+      }
+    }
+
+    setEngineMode('demo_fallback');
     setLiveStatus('recording');
   };
 
   const stopLiveRecording = () => {
+    streamClientRef.current?.stop();
+    streamClientRef.current = null;
     setLiveStatus('idle');
   };
 
@@ -479,6 +601,8 @@ export function AppProvider({ children }) {
       soundPreset,
       setSoundPreset,
       liveStatus,
+      engineMode,
+      backendHealth,
       elapsedSeconds,
       startLiveRecording,
       stopLiveRecording,
@@ -516,6 +640,8 @@ export function AppProvider({ children }) {
       isMuted,
       soundPreset,
       liveStatus,
+      engineMode,
+      backendHealth,
       elapsedSeconds,
       offlineStatus,
       selectedFile,

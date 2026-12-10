@@ -1,0 +1,7 @@
+# Ignore large model checkpoints inside backend/checkpoints
+checkpoints/*.pth
+checkpoints/*.pt
+checkpoints/*.ckpt
+checkpoints/*.bin
+__pycache__/
+*.pyc
