@@ -4,7 +4,7 @@
 export function exportEventLogsToCsv(eventLogs, filenamePrefix = 'moodio_event_log') {
   if (!eventLogs || eventLogs.length === 0) return;
 
-  const headers = ['TIME', 'SOURCE', 'EMOTION', 'CONFIDENCE', 'TRANSCRIPT'];
+  const headers = ['TIME', 'EMOTION', 'CONFIDENCE', 'TRANSCRIPT'];
 
   const escapeCsvField = (value) => {
     const str = String(value ?? '');
@@ -16,7 +16,6 @@ export function exportEventLogsToCsv(eventLogs, filenamePrefix = 'moodio_event_l
 
   const rows = eventLogs.map((row) => [
     escapeCsvField(row.timestamp),
-    escapeCsvField(row.source),
     escapeCsvField(row.emotion.toUpperCase()),
     escapeCsvField(`${Math.round(row.confidence * 100)}%`),
     escapeCsvField(row.transcript),

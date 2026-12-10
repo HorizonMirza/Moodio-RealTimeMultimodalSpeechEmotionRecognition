@@ -2,32 +2,18 @@ export const EMOTION_KEYS = ['Happy', 'Sad', 'Angry', 'Neutral'];
 
 export const LIVE_SIMULATION_SCRIPT = [
   {
-    speaker: 'AGENT',
+    speaker: 'USER',
     emotion: 'Neutral',
-    confidence: 0.79,
-    probabilities: { Happy: 12, Sad: 4, Angry: 5, Neutral: 79 },
-    text: 'Halo, selamat pagi dengan layanan pelanggan Moodio. Ada yang bisa kami bantu hari ini?',
+    confidence: 0.81,
+    probabilities: { Happy: 10, Sad: 4, Angry: 5, Neutral: 81 },
+    text: 'Halo, saya mau cek status pesanan nomor #ID-9042 untuk pengiriman hari ini.',
   },
   {
     speaker: 'USER',
     emotion: 'Happy',
-    confidence: 0.82,
-    probabilities: { Happy: 82, Sad: 3, Angry: 2, Neutral: 13 },
-    text: 'Pagi! Paket saya sudah sampai lebih cepat dari jadwal, thank you so much for the fast update!',
-  },
-  {
-    speaker: 'USER',
-    emotion: 'Happy',
-    confidence: 0.86,
-    probabilities: { Happy: 86, Sad: 2, Angry: 2, Neutral: 10 },
-    text: 'Pelayanannya ramah sekali, saya sangat puas dengan konfirmasi otomatisnya.',
-  },
-  {
-    speaker: 'AGENT',
-    emotion: 'Neutral',
     confidence: 0.84,
-    probabilities: { Happy: 11, Sad: 2, Angry: 3, Neutral: 84 },
-    text: 'Baik, terima kasih kembali. Apakah ada kendala terkait tagihan bulan ini?',
+    probabilities: { Happy: 84, Sad: 2, Angry: 2, Neutral: 12 },
+    text: 'Pagi! Paket saya sudah sampai lebih cepat dari jadwal, thank you so much for the fast update!',
   },
   {
     speaker: 'USER',
@@ -44,17 +30,17 @@ export const LIVE_SIMULATION_SCRIPT = [
     text: 'Sudah tiga kali saya hubungi tapi refund belum juga masuk! Tolong segera diselesaikan hari ini!',
   },
   {
-    speaker: 'AGENT',
+    speaker: 'USER',
     emotion: 'Neutral',
-    confidence: 0.88,
-    probabilities: { Happy: 6, Sad: 4, Angry: 2, Neutral: 88 },
-    text: 'Mohon maaf atas ketidaknyamanannya. Saya eskalasi tiket #ID-9042 prioritas tinggi sekarang juga.',
+    confidence: 0.83,
+    probabilities: { Happy: 9, Sad: 4, Angry: 4, Neutral: 83 },
+    text: 'Baik, saya tunggu konfirmasi emailnya dalam satu jam ke depan ya.',
   },
   {
     speaker: 'USER',
     emotion: 'Happy',
-    confidence: 0.85,
-    probabilities: { Happy: 85, Sad: 2, Angry: 3, Neutral: 10 },
+    confidence: 0.86,
+    probabilities: { Happy: 86, Sad: 2, Angry: 2, Neutral: 10 },
     text: 'Oke terima kasih banyak sudah langsung diproses, I really appreciate the quick resolution.',
   },
 ];

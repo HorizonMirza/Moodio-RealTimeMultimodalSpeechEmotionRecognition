@@ -108,9 +108,6 @@ export function RightPanelDemo() {
                   {t.right.colTime}
                 </th>
                 <th className="py-2 px-1.5 font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted uppercase">
-                  {t.right.colSource}
-                </th>
-                <th className="py-2 px-1.5 font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted uppercase">
                   {t.right.colEmotion}
                 </th>
                 <th className="py-2 px-1.5 font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted uppercase">
@@ -125,7 +122,7 @@ export function RightPanelDemo() {
               {eventLogs.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={4}
                     className="py-10 text-center font-body text-body-sm text-light-text-muted dark:text-dark-text-muted"
                   >
                     {t.right.emptyLogLive}
@@ -141,9 +138,6 @@ export function RightPanelDemo() {
                     >
                       <td className="py-2 pr-2 font-mono text-[11px] text-light-text-muted dark:text-dark-text-muted tabular-nums whitespace-nowrap">
                         {row.timestamp}
-                      </td>
-                      <td className="py-2 px-1.5 font-mono text-[11px] text-light-text-primary dark:text-dark-text-primary whitespace-nowrap">
-                        {row.source}
                       </td>
                       <td className="py-2 px-1.5 whitespace-nowrap">
                         <span

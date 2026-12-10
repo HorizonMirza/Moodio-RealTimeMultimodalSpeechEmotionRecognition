@@ -5,8 +5,8 @@ import { getEmotionColor } from '../../data/emotionColors';
 
 /**
  * Final Center Column: Split Header Monitor
- * - CURRENT EMOTION: 4-Row Sleek Horizontal Pill Tiles (#3) + Dominant Emotion label at bottom (only when live)
- * - LIVE TRANSCRIPT: Newest entry at TOP with color-coded left stripe
+ * - CURRENT EMOTION: Locked 4 full-height emotion pill rows (Happy=Blue, Sad=Yellow, Angry=Red, Neutral=Green)
+ * - LIVE TRANSCRIPT: Locked #9 Left Emotion Column + Right Transcript (User-only, no AGENT/USER label, newest on TOP)
  */
 export function CenterPanelDemo() {
   const { t, theme, liveStatus, currentEmotion, transcripts } = useApp();
@@ -27,7 +27,7 @@ export function CenterPanelDemo() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* 1. CURRENT EMOTION — Split Header + 4-Row Pill Tiles + Dominant Emotion at Bottom when Active */}
+      {/* 1. CURRENT EMOTION — Locked 4 Full-Height Pill Rows */}
       <div
         className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
@@ -79,7 +79,7 @@ export function CenterPanelDemo() {
         </div>
       </div>
 
-      {/* 2. LIVE TRANSCRIPT — Split Header Monitor (Newest on Top) */}
+      {/* 2. LIVE TRANSCRIPT — Split Header Monitor + Locked #9 (Left Emotion Column + Right Transcript, User-Only) */}
       <div
         className={`flex-1 min-h-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px' }}
@@ -106,36 +106,38 @@ export function CenterPanelDemo() {
           ) : (
             <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2">
               {transcripts.map((entry, idx) => {
-                const isLatest = idx === 0;
                 const ec = getEmotionColor(entry.emotion, isDark);
                 return (
                   <div
                     key={entry.id}
-                    className="px-3.5 py-2.5 rounded-xl border transition-colors"
+                    className="rounded-lg border overflow-hidden flex items-stretch transition-colors"
                     style={{
-                      backgroundColor: isLatest ? ec.soft : 'var(--p-inner)',
-                      borderColor: isLatest ? ec.border : 'var(--p-border)',
-                      borderLeftWidth: '3px',
-                      borderLeftColor: ec.color,
+                      backgroundColor: 'var(--p-inner)',
+                      borderColor: idx === 0 ? ec.border : 'var(--p-border)',
                     }}
                   >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-mono text-[11px] text-light-text-muted dark:text-dark-text-muted tabular-nums">
-                        [{entry.timestamp}] {entry.speaker}
+                    <div
+                      className="w-24 shrink-0 px-2.5 py-2 flex flex-col items-center justify-center text-center border-r"
+                      style={{ backgroundColor: ec.soft, borderColor: 'var(--p-border)' }}
+                    >
+                      <span className="font-mono text-[10px] font-bold uppercase" style={{ color: ec.color }}>
+                        {entry.emotion}
                       </span>
                       <span
-                        className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"
-                        style={{
-                          backgroundColor: ec.soft,
-                          color: ec.color,
-                        }}
+                        className="font-mono text-[13px] font-bold tabular-nums leading-tight"
+                        style={{ color: ec.color }}
                       >
-                        {entry.emotion} • {Math.round(entry.confidence * 100)}%
+                        {Math.round(entry.confidence * 100)}%
+                      </span>
+                      <span className="font-mono text-[9px] text-light-text-muted dark:text-dark-text-muted tabular-nums mt-0.5">
+                        {entry.timestamp}
                       </span>
                     </div>
-                    <p className="font-body text-body-sm text-light-text-primary dark:text-dark-text-primary">
-                      {entry.text}
-                    </p>
+                    <div className="flex-1 px-3.5 py-2.5 flex items-center">
+                      <p className="font-body text-[13px] leading-snug text-black dark:text-white">
+                        {entry.text}
+                      </p>
+                    </div>
                   </div>
                 );
               })}
