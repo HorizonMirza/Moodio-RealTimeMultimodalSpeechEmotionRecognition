@@ -3,8 +3,7 @@ import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/layout/TopBar';
 import { LiveStreamPanel } from '../components/left-panel/LiveStreamPanel';
 import { CenterPanelDemo } from '../components/center-panel/CenterPanelDemo';
-import { EmotionCountersCard } from '../components/right-panel/EmotionCountersCard';
-import { EventLogTableCard } from '../components/right-panel/EventLogTableCard';
+import { RightPanelDemo } from '../components/right-panel/RightPanelDemo';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
@@ -33,10 +32,9 @@ export function DashboardPage() {
             <CenterPanelDemo />
           </section>
 
-          {/* Right Column */}
+          {/* Right Column (#1 TopBar-Matched Borderless Cards) */}
           <section className="lg:col-span-4 p-3 flex flex-col gap-2.5 min-h-0 overflow-hidden">
-            <EmotionCountersCard />
-            <EventLogTableCard />
+            <RightPanelDemo />
           </section>
         </main>
       </div>
