@@ -22,10 +22,10 @@ export function RightPanelDemo() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* Emotion Label Counters */}
+      {/* Emotion Label Counters — Exact synced height with User Webcam */}
       <div
-        className={`h-[236px] shrink-0 rounded-2xl p-4 ${surface} flex flex-col justify-between gap-2.5`}
-        style={{ borderRadius: '10px' }}
+        className={`shrink-0 rounded-2xl p-4 ${surface} flex flex-col justify-between gap-2.5`}
+        style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
       >
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
