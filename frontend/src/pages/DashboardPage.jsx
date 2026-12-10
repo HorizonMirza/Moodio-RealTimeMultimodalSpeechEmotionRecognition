@@ -9,8 +9,8 @@ import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 /**
  * Final Dashboard Layout:
  * - Fixed 100vh, Soft Welcome Match (#2), Zero Divider Lines
- * - Pixel-perfect top-row height sync: CURRENT EMOTION & EMOTION LABEL COUNTERS match USER slot height
- * - User-only detection (Customer Service is silent dummy video)
+ * - Unified Split Header Monitor across Left, Center, and Right Columns
+ * - Pixel-perfect top-row height sync with USER slot
  */
 export function DashboardPage() {
   const { activeModal } = useApp();

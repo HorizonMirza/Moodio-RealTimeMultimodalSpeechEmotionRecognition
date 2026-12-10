@@ -110,7 +110,7 @@ export function CenterPanelDemo() {
                 return (
                   <div
                     key={entry.id}
-                    className="rounded-lg border overflow-hidden flex items-stretch transition-colors"
+                    className="shrink-0 rounded-lg border overflow-hidden flex items-stretch transition-colors"
                     style={{
                       backgroundColor: 'var(--p-inner)',
                       borderColor: idx === 0 ? ec.border : 'var(--p-border)',
