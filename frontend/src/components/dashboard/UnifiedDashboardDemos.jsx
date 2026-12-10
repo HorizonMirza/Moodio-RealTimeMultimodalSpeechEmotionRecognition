@@ -1,0 +1,248 @@
+import React, { useEffect, useRef } from 'react';
+import { useApp } from '../../context/AppContext';
+import { EMOTION_KEYS } from '../../data/mockSession';
+import { getEmotionColor } from '../../data/emotionColors';
+import { exportEventLogsToExcel } from '../../utils/exportExcel';
+import { LiveStreamPanel } from '../left-panel/LiveStreamPanel';
+
+const SURFACE =
+  'bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35';
+
+function CurrentEmotionCard() {
+  const { t, theme, liveStatus, currentEmotion } = useApp();
+  const isDark = theme === 'dark';
+  const isLiveActive = liveStatus === 'recording' && Boolean(currentEmotion.label);
+
+  return (
+    <div
+      className={`w-full rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
+      style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
+    >
+      <div
+        className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+        style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+      >
+        <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+          {t.center.currentEmotion}
+        </span>
+      </div>
+
+      <div className="flex-1 min-h-0 p-3 grid grid-rows-4 gap-2">
+        {EMOTION_KEYS.map((em) => {
+          const pct = isLiveActive ? (currentEmotion.probabilities[em] ?? 0) : 0;
+          const ec = getEmotionColor(em, isDark);
+          const isDom = isLiveActive && currentEmotion.label === em;
+          return (
+            <div
+              key={em}
+              className="px-3.5 rounded-lg border flex items-center gap-3.5 transition-colors"
+              style={{
+                backgroundColor: isDom ? ec.soft : 'var(--p-inner)',
+                borderColor: isDom ? ec.border : 'var(--p-border)',
+              }}
+            >
+              <div className="w-24 shrink-0 flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: ec.color }} />
+                <span className="font-body text-[13.5px] font-semibold text-black dark:text-white">
+                  {em}
+                </span>
+              </div>
+              <div className="flex-1 h-2.5 rounded-full bg-light-track dark:bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-500 ease-out"
+                  style={{ width: `${pct}%`, backgroundColor: ec.color }}
+                />
+              </div>
+              <span
+                className="w-11 text-right font-mono text-[13.5px] font-bold tabular-nums shrink-0"
+                style={{ color: ec.color }}
+              >
+                {pct}%
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function CountersCard() {
+  const { t, theme, counters, currentEmotion } = useApp();
+  const isDark = theme === 'dark';
+
+  const items = [
+    { key: 'Happy', label: 'HAPPY', count: counters.Happy },
+    { key: 'Sad', label: 'SAD', count: counters.Sad },
+    { key: 'Angry', label: 'ANGRY', count: counters.Angry },
+    { key: 'Neutral', label: 'NEUTRAL', count: counters.Neutral },
+  ];
+
+  return (
+    <div
+      className={`w-full rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
+      style={{ borderRadius: '10px', height: 'var(--top-row-h, 236px)' }}
+    >
+      <div
+        className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+        style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+      >
+        <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+          {t.right.emotionCounters}
+        </span>
+      </div>
+
+      <div className="flex-1 min-h-0 p-3 grid grid-cols-2 grid-rows-2 gap-2">
+        {items.map((item) => {
+          const isDom = currentEmotion.label === item.key && item.count > 0;
+          const ec = getEmotionColor(item.key, isDark);
+          return (
+            <div
+              key={item.key}
+              className="rounded-lg border flex flex-col items-center justify-center text-center p-2 transition-colors"
+              style={{
+                backgroundColor: isDom ? ec.soft : 'var(--p-inner)',
+                borderColor: isDom ? ec.border : 'var(--p-border)',
+              }}
+            >
+              <span
+                className="font-mono text-[28px] font-bold leading-none tabular-nums"
+                style={{ color: item.count === 0 ? 'var(--p-muted)' : ec.color }}
+              >
+                {String(item.count).padStart(2, '0')}
+              </span>
+              <span className="mt-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-light-text-muted dark:text-dark-text-muted">
+                {item.label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function UnifiedTranscriptPanel() {
+  const { t, theme, transcripts, eventLogs } = useApp();
+  const scrollRef = useRef(null);
+  const isDark = theme === 'dark';
+  const hasLogs = eventLogs.length > 0;
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [transcripts.length]);
+
+  return (
+    <div
+      className={`flex-1 min-h-0 rounded-2xl ${SURFACE} flex flex-col overflow-hidden`}
+      style={{ borderRadius: '10px' }}
+    >
+      <div
+        className="px-3.5 py-1.5 border-b flex items-center justify-between gap-2 shrink-0"
+        style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+      >
+        <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+          {t.center.liveTranscript}
+        </span>
+
+        <button
+          type="button"
+          disabled={!hasLogs}
+          onClick={() => exportEventLogsToExcel(eventLogs)}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border transition-colors ${
+            hasLogs
+              ? 'border-mint-flat bg-mint-flat text-black font-bold cursor-pointer hover:opacity-95'
+              : 'border-light-hairline dark:border-mint-flat/20 bg-light-canvas dark:bg-[#020A07] text-light-text-muted dark:text-dark-text-muted cursor-not-allowed'
+          }`}
+        >
+          <span className="material-symbols-outlined text-[12px]" aria-hidden="true">
+            download
+          </span>
+          <span className="font-mono text-[9.5px] uppercase tracking-wider">
+            {t.right.exportCsv}
+          </span>
+        </button>
+      </div>
+
+      {transcripts.length === 0 ? (
+        <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 px-6">
+          <span className="material-symbols-outlined text-headline-md text-light-text-mint dark:text-mint-flat">
+            graphic_eq
+          </span>
+          <p className="font-body text-body-sm text-light-text-muted dark:text-dark-text-muted max-w-sm">
+            {t.center.emptyLiveTranscript}
+          </p>
+        </div>
+      ) : (
+        <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-3.5 flex flex-col gap-2">
+          {transcripts.map((entry, idx) => {
+            const ec = getEmotionColor(entry.emotion, isDark);
+            return (
+              <div
+                key={entry.id}
+                className="shrink-0 rounded-lg border overflow-hidden flex items-stretch transition-colors"
+                style={{
+                  backgroundColor: 'var(--p-inner)',
+                  borderColor: idx === 0 ? ec.border : 'var(--p-border)',
+                }}
+              >
+                <div
+                  className="w-24 shrink-0 px-2.5 py-2 flex flex-col items-center justify-center text-center border-r"
+                  style={{ backgroundColor: ec.soft, borderColor: 'var(--p-border)' }}
+                >
+                  <span className="font-mono text-[10px] font-bold uppercase" style={{ color: ec.color }}>
+                    {entry.emotion}
+                  </span>
+                  <span
+                    className="font-mono text-[13px] font-bold tabular-nums leading-tight"
+                    style={{ color: ec.color }}
+                  >
+                    {Math.round(entry.confidence * 100)}%
+                  </span>
+                  <span className="font-mono text-[9px] text-light-text-muted dark:text-dark-text-muted tabular-nums mt-0.5">
+                    {entry.timestamp}
+                  </span>
+                </div>
+                <div className="flex-1 px-3.5 py-2.5 flex items-center">
+                  <p className="font-body text-[13px] leading-snug text-black dark:text-white">
+                    {entry.text}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Locked Final Layout #10:
+ * - Left (4 cols): Wider Cinema Video slots (USER + CUSTOMER SERVICE) + AUDIO CONFIGURATION + START MIC
+ * - Right (8 cols): Top row CURRENT EMOTION (7) + EMOTION LABEL COUNTERS (5), Bottom row Unified LIVE TRANSCRIPT + EXPORT EXCEL
+ */
+export function UnifiedDashboardLayout() {
+  return (
+    <main className="flex-1 min-h-0 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+      <section className="lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <LiveStreamPanel />
+      </section>
+
+      <section className="lg:col-span-8 flex flex-col gap-3 min-h-0 overflow-hidden">
+        <div className="grid grid-cols-12 gap-3 shrink-0">
+          <div className="col-span-7">
+            <CurrentEmotionCard />
+          </div>
+          <div className="col-span-5">
+            <CountersCard />
+          </div>
+        </div>
+
+        <UnifiedTranscriptPanel />
+      </section>
+    </main>
+  );
+}

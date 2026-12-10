@@ -1,16 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/layout/TopBar';
-import { LiveStreamPanel } from '../components/left-panel/LiveStreamPanel';
-import { CenterPanelDemo } from '../components/center-panel/CenterPanelDemo';
-import { RightPanelDemo } from '../components/right-panel/RightPanelDemo';
+import { UnifiedDashboardLayout } from '../components/dashboard/UnifiedDashboardDemos';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
- * Final Dashboard Layout:
+ * Final Dashboard Layout (#10 Cinema Video 4-Col + Unified Right 8-Col):
  * - Fixed 100vh, Soft Welcome Match (#2), Zero Divider Lines
- * - Unified Split Header Monitor across Left, Center, and Right Columns
  * - Pixel-perfect top-row height sync with USER slot
+ * - Unified LIVE TRANSCRIPT + EXPORT EXCEL (.xlsx)
  */
 export function DashboardPage() {
   const { activeModal } = useApp();
@@ -50,21 +48,7 @@ export function DashboardPage() {
     >
       <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
         <TopBar />
-
-        {/* Clean 3-Column Fixed Grid */}
-        <main className="flex-1 min-h-0 p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
-          <section className="lg:col-span-3 flex flex-col gap-3 min-h-0 overflow-hidden">
-            <LiveStreamPanel />
-          </section>
-
-          <section className="lg:col-span-5 flex flex-col gap-3 min-h-0 overflow-hidden">
-            <CenterPanelDemo />
-          </section>
-
-          <section className="lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-hidden">
-            <RightPanelDemo />
-          </section>
-        </main>
+        <UnifiedDashboardLayout />
       </div>
 
       {activeModal === 'mic_error' && <MicPermissionModal />}
