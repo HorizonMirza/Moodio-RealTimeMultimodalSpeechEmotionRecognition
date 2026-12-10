@@ -24,11 +24,14 @@ function formatNowTime() {
 
 function getInitialScreenFromUrl() {
   if (typeof window === 'undefined') return 'welcome';
-  const path = window.location.pathname.toLowerCase();
-  if (path === '/app' || path.startsWith('/app/')) {
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+  if (path === '/' || path === '/welcome') {
+    return 'welcome';
+  }
+  if (path === '/app') {
     return 'dashboard';
   }
-  return 'welcome';
+  return 'not_found';
 }
 
 export function AppProvider({ children }) {
@@ -96,18 +99,26 @@ export function AppProvider({ children }) {
     }
   };
 
-  // Sync URL on initial load (/ -> /welcome) and handle browser Back/Forward
+  // Sync URL on initial load (/ -> /welcome), show 404 on unknown routes, handle Back/Forward
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
-    const path = window.location.pathname.toLowerCase();
-    if (path !== '/welcome' && path !== '/app') {
+    const rawPath = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+    if (rawPath === '/') {
       window.history.replaceState({}, '', '/welcome');
       setScreenState('welcome');
+    } else if (rawPath === '/welcome') {
+      setScreenState('welcome');
+    } else if (rawPath === '/app') {
+      setScreenState('dashboard');
+    } else {
+      setScreenState('not_found');
     }
 
     const onPopState = () => {
-      const next = window.location.pathname.toLowerCase();
-      setScreenState(next === '/app' ? 'dashboard' : 'welcome');
+      const next = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
+      if (next === '/' || next === '/welcome') setScreenState('welcome');
+      else if (next === '/app') setScreenState('dashboard');
+      else setScreenState('not_found');
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -115,7 +126,9 @@ export function AppProvider({ children }) {
 
   // Sync browser tab title
   useEffect(() => {
-    document.title = screen === 'welcome' ? 'Moodio - Welcome' : 'Moodio - App';
+    if (screen === 'welcome') document.title = 'Moodio - Welcome';
+    else if (screen === 'dashboard') document.title = 'Moodio - App';
+    else document.title = 'Moodio - 404 Not Found';
   }, [screen]);
 
   // Global button click sound across the entire application

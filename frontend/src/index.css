@@ -788,12 +788,42 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
   color: var(--p-accent) !important;
 }
 
-/* Glossy Emerald CTA when Welcome-Matched App Demo is active */
+/* Glossy Emerald CTA when Welcome-Matched App Demo is active (Dark & Light parity) */
 .dark [data-welcome-match='true'] button.bg-mint-flat {
   background: linear-gradient(180deg, #1affab 0%, #00e599 45%, #00a86b 100%) !important;
   box-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.65),
     0 0 18px -4px rgba(0, 229, 153, 0.48) !important;
+}
+
+html:not(.dark) [data-welcome-match='true'] button.bg-mint-flat {
+  background: linear-gradient(180deg, #10b981 0%, #059669 50%, #047857 100%) !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+    0 4px 14px -4px rgba(5, 150, 105, 0.45) !important;
+}
+
+html:not(.dark) [data-welcome-match='true'] button.bg-mint-flat span {
+  color: #ffffff !important;
+}
+
+/* Fix TopBar icon/text hover contrast in Dark Mode (force crisp black on bright #00E599 fill) */
+[data-palette-root] .tb-hover-5:hover {
+  background: #00e599 !important;
+  color: #000000 !important;
+  border-color: #00e599 !important;
+}
+
+[data-palette-root] .tb-hover-5:hover svg,
+[data-palette-root] .tb-hover-5:hover span {
+  color: #000000 !important;
+}
+
+/* Ensure STOP MIC red recording button stays vivid & legible in both modes */
+[data-palette-root] .moodio-stop-mic-btn,
+[data-palette-root] .moodio-stop-mic-btn span {
+  color: #ffffff !important;
 }
 
 

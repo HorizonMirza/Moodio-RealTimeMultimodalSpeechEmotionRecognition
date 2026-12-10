@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useApp } from '../../context/AppContext';
 
 const WINDOW_OPTIONS = ['0.5s', '1.0s', '2.0s'];
 
 /**
- * Locked Left Sidebar (#10 Precision Rounded-XL + Left Accent Stripe on Audio Config)
- * Exact approved structure: User Webcam, CS Agent Dummy Slot, Audio Config (0.5s/1.0s/2.0s), Audio Live CTA
+ * Final Left Sidebar:
+ * - Equal-height User Webcam & CS Agent Dummy Video Slot (50/50 split)
+ * - Fixed (non-collapsible) AUDIO CONFIG with 0.5s / 1.0s / 2.0s selector
+ * - START MIC / STOP MIC button with crisp visibility in both states
  */
 export function LiveStreamPanel() {
   const {
@@ -18,8 +20,6 @@ export function LiveStreamPanel() {
     setSettings,
   } = useApp();
 
-  const [accordionOpen, setAccordionOpen] = useState(true);
-
   const isRecording = liveStatus === 'recording';
   const isAngry = isRecording && currentEmotion.label === 'Angry';
 
@@ -28,10 +28,10 @@ export function LiveStreamPanel() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* 1. User Webcam Placeholder Slot — Fixed 236px top-row height aligned with Current Emotion & Counters */}
+      {/* 1. User Webcam Placeholder Slot — Equal height with CS Agent */}
       <div
         data-video-slot="user-webcam"
-        className={`h-[236px] shrink-0 rounded-2xl ${surface} ${
+        className={`flex-1 min-h-0 rounded-2xl ${surface} ${
           isAngry ? 'border-light-alert dark:border-dark-alert' : isRecording ? 'border-mint-flat' : ''
         } flex flex-col items-center justify-center gap-2 p-3 text-center transition-colors`}
         style={{ borderRadius: '10px' }}
@@ -51,7 +51,7 @@ export function LiveStreamPanel() {
         </span>
       </div>
 
-      {/* 2. CS Agent Dummy Video Placeholder Slot */}
+      {/* 2. CS Agent Dummy Video Placeholder Slot — Equal height with User Webcam */}
       <div
         data-video-slot="cs-agent-dummy"
         className={`flex-1 min-h-0 rounded-2xl ${surface} ${
@@ -70,74 +70,68 @@ export function LiveStreamPanel() {
         </span>
       </div>
 
-      {/* 3. Expandable Accordion Audio Config — Left Accent Stripe + Sliding Window (0.5s / 1.0s / 2.0s) */}
+      {/* 3. Fixed Audio Config Card (No icon, no (1.0s), non-collapsible) */}
       <div
-        className={`shrink-0 rounded-2xl ${surface} overflow-hidden`}
+        className={`shrink-0 rounded-2xl ${surface} p-3.5 flex flex-col gap-2.5 overflow-hidden`}
         style={{
           borderRadius: '10px',
           borderLeftWidth: '3px',
           borderLeftColor: 'var(--p-accent)',
         }}
       >
-        <button
-          type="button"
-          onClick={() => setAccordionOpen((o) => !o)}
-          className="w-full px-3.5 py-2.5 flex items-center justify-between cursor-pointer"
+        <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
+          AUDIO CONFIG
+        </span>
+
+        <div
+          className="grid grid-cols-3 gap-1 p-1 rounded-xl border"
+          style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
         >
-          <span className="font-mono text-[11px] text-light-text-primary dark:text-dark-text-mint uppercase">
-            ⚙ AUDIO CONFIG ({settings.slidingWindow})
-          </span>
-          <span className="font-mono text-[11px] text-light-text-mint dark:text-mint-flat">
-            {accordionOpen ? '▾' : '▸'}
-          </span>
-        </button>
-
-        {accordionOpen && (
-          <div className="px-3.5 pb-3.5 flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <span className="font-mono text-[10px] text-light-text-muted dark:text-dark-text-muted uppercase tracking-wider">
-                {t.settings.slidingWindow}
-              </span>
-              <span className="px-2 py-0.5 rounded-md bg-mint-flat text-black font-mono text-[10px] font-bold">
-                {settings.slidingWindow}
-              </span>
-            </div>
-
-            <div
-              className="grid grid-cols-3 gap-1 p-1 rounded-xl border"
-              style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
+          {WINDOW_OPTIONS.map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => setSettings((p) => ({ ...p, slidingWindow: opt }))}
+              className={`py-1.5 rounded-lg font-mono text-[11px] cursor-pointer transition-colors ${
+                settings.slidingWindow === opt
+                  ? 'bg-mint-flat text-black font-bold'
+                  : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
+              }`}
             >
-              {WINDOW_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setSettings((p) => ({ ...p, slidingWindow: opt }))}
-                  className={`py-1 rounded-lg font-mono text-[11px] cursor-pointer transition-colors ${
-                    settings.slidingWindow === opt
-                      ? 'bg-mint-flat text-black font-bold'
-                      : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
-                  }`}
-                >
-                  {opt}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+              {opt}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* 4. Primary Action Button (Rounded-XL + Circular Mic Badge) */}
+      {/* 4. Primary Action Button (START MIC / STOP MIC) */}
       <button
         type="button"
         onClick={isRecording ? stopLiveRecording : startLiveRecording}
-        className={`shrink-0 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl font-bold cursor-pointer transition-all ${
+        className={`shrink-0 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 font-bold cursor-pointer transition-all ${
           isRecording
-            ? 'bg-light-alert dark:bg-dark-alert text-white dark:text-black border border-light-alert dark:border-dark-alert'
+            ? 'moodio-stop-mic-btn'
             : 'bg-mint-flat text-black border border-mint-flat hover:opacity-95'
         }`}
+        style={
+          isRecording
+            ? {
+                borderRadius: '10px',
+                background: 'linear-gradient(180deg, #F43F5E 0%, #E11D48 100%)',
+                border: '1px solid #FB7185',
+                color: '#FFFFFF',
+                boxShadow:
+                  'inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 18px -4px rgba(244, 63, 94, 0.55)',
+              }
+            : { borderRadius: '10px' }
+        }
       >
         {isRecording ? (
-          <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
+          <span
+            className="material-symbols-outlined text-[18px]"
+            style={{ color: '#FFFFFF' }}
+            aria-hidden="true"
+          >
             stop_circle
           </span>
         ) : (
@@ -147,7 +141,10 @@ export function LiveStreamPanel() {
             </span>
           </span>
         )}
-        <span className="font-label text-label-lg uppercase tracking-wider">
+        <span
+          className="font-label text-label-lg uppercase tracking-wider"
+          style={isRecording ? { color: '#FFFFFF' } : undefined}
+        >
           {isRecording ? t.left.stopMic : t.left.startMic}
         </span>
       </button>

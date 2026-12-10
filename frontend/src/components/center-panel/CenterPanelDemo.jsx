@@ -24,27 +24,27 @@ export function CenterPanelDemo() {
 
   const topbarSurface =
     'bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35';
-  const pillBadge =
-    'px-3 py-1 rounded-full border border-light-hairline dark:border-mint-flat/40 bg-light-elevated dark:bg-[#03110C] font-mono text-[11px] text-light-text-mint dark:text-dark-text-mint tabular-nums';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* Current Emotion — Same height as User Webcam */}
-      <div className={`h-[236px] shrink-0 rounded-2xl p-4 ${topbarSurface} flex flex-col justify-between gap-2.5`}>
+      {/* Current Emotion */}
+      <div
+        className={`h-[236px] shrink-0 rounded-2xl p-4 ${topbarSurface} flex flex-col justify-between gap-2.5`}
+        style={{ borderRadius: '10px' }}
+      >
         <div className="flex items-center justify-between">
           <div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-light-text-mint dark:text-mint-flat">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-black dark:text-white">
               {t.center.currentEmotion}
             </span>
             <h2
-              className={`font-display text-headline-lg font-bold uppercase leading-tight ${
+              className={`font-display text-headline-lg font-bold uppercase leading-tight mt-0.5 ${
                 isAngry ? 'text-light-alert dark:text-dark-alert' : 'text-black dark:text-white'
               }`}
             >
               {dominantText}
             </h2>
           </div>
-          <span className={pillBadge}>CONF: {currentEmotion.confidence.toFixed(2)}</span>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -73,12 +73,14 @@ export function CenterPanelDemo() {
       </div>
 
       {/* Live Transcript (Expanded, Borderless Inner Flow) */}
-      <div className={`flex-1 min-h-0 rounded-2xl p-4 ${topbarSurface} flex flex-col gap-2.5 overflow-hidden`}>
+      <div
+        className={`flex-1 min-h-0 rounded-2xl p-4 ${topbarSurface} flex flex-col gap-2.5 overflow-hidden`}
+        style={{ borderRadius: '10px' }}
+      >
         <div className="flex items-center justify-between shrink-0">
           <span className="font-mono text-[11px] uppercase tracking-[0.16em] font-semibold text-black dark:text-white">
             {t.center.liveTranscript}
           </span>
-          <span className={pillBadge}>{t.center.asrReady}</span>
         </div>
 
         {transcripts.length === 0 ? (

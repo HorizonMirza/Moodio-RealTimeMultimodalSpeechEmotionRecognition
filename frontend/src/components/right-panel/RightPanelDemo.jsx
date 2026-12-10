@@ -8,7 +8,6 @@ import { exportEventLogsToCsv } from '../../utils/exportCsv';
 export function RightPanelDemo() {
   const { t, counters, currentEmotion, eventLogs } = useApp();
 
-  const total = counters.Happy + counters.Sad + counters.Angry + counters.Neutral;
   const hasLogs = eventLogs.length > 0;
 
   const items = [
@@ -20,19 +19,17 @@ export function RightPanelDemo() {
 
   const surface =
     'bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35';
-  const pillBadge =
-    'px-2.5 py-0.5 rounded-full border border-light-hairline dark:border-mint-flat/35 bg-light-elevated dark:bg-[#03110C] font-mono text-[10px] text-light-text-mint dark:text-dark-text-mint tabular-nums';
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* Emotion Label Counters — Same height as User Webcam */}
-      <div className={`h-[236px] shrink-0 rounded-2xl p-4 ${surface} flex flex-col justify-between gap-2.5`}>
+      {/* Emotion Label Counters */}
+      <div
+        className={`h-[236px] shrink-0 rounded-2xl p-4 ${surface} flex flex-col justify-between gap-2.5`}
+        style={{ borderRadius: '10px' }}
+      >
         <div className="flex items-center justify-between">
-          <span className="font-mono text-[10px] text-light-text-mint dark:text-mint-flat uppercase tracking-[0.16em]">
+          <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
             {t.right.emotionCounters}
-          </span>
-          <span className={pillBadge}>
-            {t.right.total}: {String(total).padStart(2, '0')}
           </span>
         </div>
 
@@ -58,8 +55,8 @@ export function RightPanelDemo() {
                     item.count === 0
                       ? 'text-light-text-muted dark:text-dark-text-muted'
                       : item.isAlert
-                      ? 'text-light-alert dark:text-dark-alert'
-                      : 'text-black dark:text-white'
+                        ? 'text-light-alert dark:text-dark-alert'
+                        : 'text-black dark:text-white'
                   }`}
                 >
                   {String(item.count).padStart(2, '0')}
@@ -71,7 +68,10 @@ export function RightPanelDemo() {
       </div>
 
       {/* Event Log Table */}
-      <div className={`flex-1 min-h-0 rounded-2xl p-4 ${surface} flex flex-col gap-2.5 overflow-hidden`}>
+      <div
+        className={`flex-1 min-h-0 rounded-2xl p-4 ${surface} flex flex-col gap-2.5 overflow-hidden`}
+        style={{ borderRadius: '10px' }}
+      >
         <div className="flex items-center justify-between shrink-0">
           <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
             {t.right.eventLogTable}
@@ -146,8 +146,8 @@ export function RightPanelDemo() {
                             isAngry
                               ? 'bg-dark-alert/20 text-light-alert dark:text-dark-alert'
                               : row.emotion === 'Happy'
-                              ? 'bg-mint-flat/15 text-light-text-mint dark:text-mint-flat'
-                              : 'bg-light-canvas dark:bg-[#071913] text-light-text-muted dark:text-dark-text-muted'
+                                ? 'bg-mint-flat/15 text-light-text-mint dark:text-mint-flat'
+                                : 'bg-light-canvas dark:bg-[#071913] text-light-text-muted dark:text-dark-text-muted'
                           }`}
                         >
                           {row.emotion}
