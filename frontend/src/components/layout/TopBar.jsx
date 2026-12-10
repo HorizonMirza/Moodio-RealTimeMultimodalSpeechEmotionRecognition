@@ -46,6 +46,9 @@ function GlobeIcon() {
   );
 }
 
+/**
+ * Final TopBar: Floating Pill (#1) colors & borders with ZERO glow
+ */
 export function TopBar() {
   const {
     t,
@@ -61,25 +64,13 @@ export function TopBar() {
   const isDark = theme === 'dark';
   const langLabel = lang === 'en' ? 'EN' : 'ID';
 
-  const pillBarStyle = isDark
-    ? { boxShadow: 'inset 0 1px 0 rgba(0,229,153,0.5), 0 8px 24px -10px rgba(0,0,0,0.85)' }
-    : { boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.9), 0 8px 24px -12px rgba(15,94,66,0.22)' };
-
-  const rimStyle = isDark
-    ? { boxShadow: 'inset 0 1px 0 rgba(0,229,153,0.7), 0 0 12px -4px rgba(0,229,153,0.35)' }
-    : { boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.95), 0 2px 8px -2px rgba(15,94,66,0.18)' };
-
-  // Locked Hover #5 (tb-hover-5) + White in Dark Mode, Black in Light Mode
   const iconBtnClass =
     'tb-hover-5 h-8 rounded-full border border-light-hairline dark:border-mint-flat/40 bg-light-elevated dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
 
   return (
     <div className="px-page-margin pt-3 shrink-0">
-      <div
-        className="relative h-14 px-5 rounded-full bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35 grid grid-cols-3 items-center gap-3 transition-colors duration-200"
-        style={pillBarStyle}
-      >
-        {/* Left: Logo Only — White in Dark, Black in Light, Hover #5 */}
+      <div className="relative h-14 px-5 rounded-full bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35 grid grid-cols-3 items-center gap-3 transition-colors duration-200">
+        {/* Left: Logo Only */}
         <div className="flex items-center justify-start">
           <button
             type="button"
@@ -109,14 +100,13 @@ export function TopBar() {
           </span>
         </div>
 
-        {/* Right: Sound -> Dark/Light -> ID/EN (White in Dark, Black in Light, Mute #2 no red) */}
+        {/* Right: Sound -> Dark/Light -> ID/EN (Zero Glow) */}
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={toggleMute}
             aria-label={isMuted ? 'Unmute Audio' : 'Mute Audio'}
             title={isMuted ? 'Unmute' : 'Mute'}
-            style={rimStyle}
             className={`w-8 ${iconBtnClass}`}
           >
             {isMuted ? <MuteIcon /> : <SoundActiveIcon />}
@@ -127,7 +117,6 @@ export function TopBar() {
             onClick={switchThemeWithTransition}
             aria-label="Toggle Light/Dark Mode"
             title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            style={rimStyle}
             className={`w-8 ${iconBtnClass}`}
           >
             <ThemeIcon isDark={isDark} />
@@ -138,7 +127,6 @@ export function TopBar() {
             onClick={switchLangWithTransition}
             aria-label="Switch Language"
             title={lang === 'en' ? 'Switch to Indonesian (ID)' : 'Switch to English (EN)'}
-            style={rimStyle}
             className={`px-2.5 gap-1.5 ${iconBtnClass}`}
           >
             <GlobeIcon />
