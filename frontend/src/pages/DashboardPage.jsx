@@ -2,9 +2,7 @@ import React from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/layout/TopBar';
 import { LiveStreamPanel } from '../components/left-panel/LiveStreamPanel';
-import { EmotionReadoutCard } from '../components/center-panel/EmotionReadoutCard';
-import { LiveWaveformCard } from '../components/center-panel/LiveWaveformCard';
-import { LiveTranscriptCard } from '../components/center-panel/LiveTranscriptCard';
+import { CenterPanelDemo } from '../components/center-panel/CenterPanelDemo';
 import { EmotionCountersCard } from '../components/right-panel/EmotionCountersCard';
 import { EventLogTableCard } from '../components/right-panel/EventLogTableCard';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
@@ -30,11 +28,9 @@ export function DashboardPage() {
             <LiveStreamPanel />
           </section>
 
-          {/* Center Column */}
+          {/* Center Column (#8 Borderless Inner Flow) */}
           <section className="lg:col-span-5 p-3 flex flex-col gap-2.5 min-h-0 overflow-hidden">
-            <EmotionReadoutCard />
-            <LiveWaveformCard />
-            <LiveTranscriptCard />
+            <CenterPanelDemo />
           </section>
 
           {/* Right Column */}
