@@ -120,33 +120,40 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
     ring_buffer = np.zeros(0, dtype=np.float32)
     samples_since_infer = 0
     inference_busy = False
+    disconnected = False
     last_transcript = ""
+
+    async def safe_send_json(data: dict[str, Any]) -> None:
+        if disconnected:
+            return
+        try:
+            await websocket.send_json(data)
+        except Exception:  # noqa: BLE001
+            pass
 
     async def run_inference_task(audio_snapshot: np.ndarray, sr: int) -> None:
         nonlocal inference_busy, last_transcript
         try:
             result = await asyncio.to_thread(engine_service.predict_pcm, audio_snapshot, sr)
+            if disconnected:
+                return
             if result.get("type") == "prediction":
                 text = str(result.get("transcript") or "").strip()
                 if text:
                     last_transcript = text
-                await websocket.send_json(result)
+                await safe_send_json(result)
             elif result.get("type") == "error":
-                await websocket.send_json(result)
+                await safe_send_json(result)
         except Exception as exc:  # noqa: BLE001
+            if disconnected:
+                return
             err_msg = str(exc)
             # Empty Whisper transcript on brief noise should be skipped silently instead of crashing stream
             if "empty transcript" in err_msg.lower():
-                try:
-                    await websocket.send_json({"type": "skipped", "reason": "empty_transcript"})
-                except Exception:  # noqa: BLE001
-                    pass
+                await safe_send_json({"type": "skipped", "reason": "empty_transcript"})
             else:
                 logger.warning("WebSocket inference error: %s", err_msg)
-                try:
-                    await websocket.send_json({"type": "error", "message": err_msg})
-                except Exception:  # noqa: BLE001
-                    pass
+                await safe_send_json({"type": "error", "message": err_msg})
         finally:
             inference_busy = False
 
@@ -214,9 +221,13 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                 asyncio.create_task(run_inference_task(snapshot, sample_rate))
 
     except WebSocketDisconnect:
+        disconnected = True
         logger.info("WebSocket client disconnected cleanly.")
     except Exception as exc:  # noqa: BLE001
+        disconnected = True
         logger.warning("WebSocket loop ended with error: %s", exc)
+    finally:
+        disconnected = True
 
 
 if __name__ == "__main__":
