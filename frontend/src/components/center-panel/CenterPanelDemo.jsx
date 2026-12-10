@@ -29,8 +29,8 @@ export function CenterPanelDemo() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* Current Emotion */}
-      <div className={`shrink-0 rounded-2xl p-4 ${topbarSurface} flex flex-col gap-2.5`}>
+      {/* Current Emotion — Same height as User Webcam */}
+      <div className={`h-[236px] shrink-0 rounded-2xl p-4 ${topbarSurface} flex flex-col justify-between gap-2.5`}>
         <div className="flex items-center justify-between">
           <div>
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-light-text-mint dark:text-mint-flat">

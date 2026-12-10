@@ -25,8 +25,8 @@ export function RightPanelDemo() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* Emotion Label Counters */}
-      <div className={`shrink-0 rounded-2xl p-4 ${surface} flex flex-col gap-2.5`}>
+      {/* Emotion Label Counters — Same height as User Webcam */}
+      <div className={`h-[236px] shrink-0 rounded-2xl p-4 ${surface} flex flex-col justify-between gap-2.5`}>
         <div className="flex items-center justify-between">
           <span className="font-mono text-[10px] text-light-text-mint dark:text-mint-flat uppercase tracking-[0.16em]">
             {t.right.emotionCounters}

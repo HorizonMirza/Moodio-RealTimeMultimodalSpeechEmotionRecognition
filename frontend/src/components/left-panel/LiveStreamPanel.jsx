@@ -27,10 +27,10 @@ export function LiveStreamPanel() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      {/* User Webcam Placeholder Slot */}
+      {/* User Webcam Placeholder Slot — Fixed top-row height aligned with Current Emotion & Counters */}
       <div
         data-video-slot="user-webcam"
-        className={`flex-1 min-h-0 rounded-2xl ${surface} ${
+        className={`h-[236px] shrink-0 rounded-2xl ${surface} ${
           isAngry ? 'border-light-alert dark:border-dark-alert' : isRecording ? 'border-mint-flat' : ''
         } flex flex-col items-center justify-center gap-1.5 p-3 text-center transition-colors`}
       >
