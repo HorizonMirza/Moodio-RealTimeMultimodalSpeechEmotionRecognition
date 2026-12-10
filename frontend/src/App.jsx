@@ -5,13 +5,11 @@ import { DashboardPage } from './pages/DashboardPage';
 import { TransitionOverlay } from './components/common/TransitionOverlay';
 
 export default function App() {
-  const { screen, pageEnterClass } = useApp();
+  const { screen } = useApp();
 
   return (
     <>
-      <div className={pageEnterClass}>
-        {screen === 'welcome' ? <WelcomePage /> : <DashboardPage />}
-      </div>
+      {screen === 'welcome' ? <WelcomePage /> : <DashboardPage />}
       <TransitionOverlay />
     </>
   );

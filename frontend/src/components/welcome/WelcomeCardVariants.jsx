@@ -3,7 +3,7 @@ import { MoodioLogo } from '../common/MoodioLogo';
 import { StartMonitoringButton } from './StartMonitoringButton';
 
 /**
- * Locked Form #5 (Offset Poster) + Format #6 (Original Classic) with refined copy
+ * Locked Form #5 (Offset Poster) + Format #6 + Subtitle #3 (Minimalist Gradient Text)
  */
 export function WelcomeCard({ onStart }) {
   return (
@@ -20,11 +20,14 @@ export function WelcomeCard({ onStart }) {
           </h1>
         </div>
 
-        <div className="w-full py-1.5 px-3 bg-dark-elevated/90 border border-mint-flat/40 rounded-sm">
-          <span className="font-mono text-mono-sm text-dark-text-mint uppercase tracking-wider">
-            REAL-TIME MULTIMODAL SPEECH EMOTION RECOGNITION
-          </span>
-        </div>
+        <span
+          className="font-label text-[12px] font-semibold uppercase tracking-[0.18em] bg-clip-text text-transparent"
+          style={{
+            backgroundImage: 'linear-gradient(90deg, #00E599 0%, #C9FFEA 50%, #00E599 100%)',
+          }}
+        >
+          REAL-TIME MULTIMODAL SPEECH EMOTION RECOGNITION
+        </span>
 
         <p className="font-body text-body-md text-dark-text-muted max-w-md">
           Detecting Happy, Sad, Angry, and Neutral emotions from live voice and recorded calls.

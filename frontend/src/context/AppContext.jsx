@@ -37,7 +37,6 @@ export function AppProvider({ children }) {
   const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
   const [fontPresetId, setFontPresetId] = useState(10); // Locked to #10 DM Sans
   const [activeTransition, setActiveTransition] = useState(null);
-  const [pageEnterClass, setPageEnterClass] = useState('');
   const [lang, setLang] = useState('en'); // 'en' | 'id'
   const [isMuted, setIsMuted] = useState(false);
   const [soundPreset, setSoundPreset] = useState(1);
@@ -379,25 +378,14 @@ export function AppProvider({ children }) {
   };
 
   const navigateWithTransition = (targetScreen) => {
-    const direction = targetScreen === 'dashboard' ? 'toApp' : 'toWelcome';
-
-    // Welcome -> App: Locked to #10 Camera Blur Dissolve (slow, 1050ms)
-    if (direction === 'toApp') {
-      setScreen(targetScreen);
-      setPageEnterClass('');
-      requestAnimationFrame(() => setPageEnterClass('page-gen-blur'));
-      setTimeout(() => setPageEnterClass(''), 1100);
-      return;
-    }
-
-    // App -> Welcome: Locked to #8 Top-Bottom Shutter (slow, 1050ms)
-    setActiveTransition({ direction, variant: 8, key: Date.now() });
+    // Locked to #15 Cinema Letterbox Bars (slow, 1300ms) for both Welcome <-> App
+    setActiveTransition({ variant: 15, key: Date.now() });
     setTimeout(() => {
       setScreen(targetScreen);
-    }, 500);
+    }, 580);
     setTimeout(() => {
       setActiveTransition(null);
-    }, 1080);
+    }, 1340);
   };
 
   const enterDashboard = (targetMode = 'live', clickEvent = null) => {
@@ -419,7 +407,6 @@ export function AppProvider({ children }) {
       fontPresetId,
       setFontPresetId,
       activeTransition,
-      pageEnterClass,
       navigateWithTransition,
       screen,
       setScreen,
@@ -458,7 +445,6 @@ export function AppProvider({ children }) {
       rimStyle,
       fontPresetId,
       activeTransition,
-      pageEnterClass,
       screen,
       mode,
       isMuted,

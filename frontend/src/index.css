@@ -318,108 +318,184 @@ input[type='range'].moodio-range::-webkit-slider-thumb {
   animation: rippleExpand 0.6s ease-out forwards;
 }
 
-/* === 10 GENERAL FULL-SCREEN TRANSITIONS (WELCOME <-> APP) === */
-@keyframes genCrossfade {
+/* === 20 SLOW CINEMATIC TRANSITIONS (WELCOME -> APP) + LOCKED SHUTTER (APP -> WELCOME) === */
+@keyframes slowObsidianFade {
   0% { opacity: 0; }
-  100% { opacity: 1; }
+  45% { opacity: 1; }
+  58% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
-@keyframes genZoomFade {
-  0% { opacity: 0; transform: scale(0.95); }
+@keyframes slowZoomIn {
+  0% { opacity: 0; transform: scale(0.9); }
   100% { opacity: 1; transform: scale(1); }
 }
 
-@keyframes genSlideUp {
-  0% { opacity: 0; transform: translateY(38px); }
-  100% { opacity: 1; transform: translateY(0); }
+@keyframes slowZoomOut {
+  0% { opacity: 0; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
-@keyframes genSlideDown {
-  0% { opacity: 0; transform: translateY(-38px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes genBlurDissolve {
-  0% { opacity: 0; filter: blur(12px); transform: scale(0.98); }
-  100% { opacity: 1; filter: blur(0px); transform: scale(1); }
-}
-
-@keyframes genCurtainRL {
+@keyframes slowCurtainRL {
   0% { transform: translateX(100%); }
-  45% { transform: translateX(0%); }
-  55% { transform: translateX(0%); }
+  44% { transform: translateX(0%); }
+  56% { transform: translateX(0%); }
   100% { transform: translateX(-100%); }
 }
 
-@keyframes genCurtainLR {
+@keyframes slowCurtainLR {
   0% { transform: translateX(-100%); }
-  45% { transform: translateX(0%); }
-  55% { transform: translateX(0%); }
+  44% { transform: translateX(0%); }
+  56% { transform: translateX(0%); }
   100% { transform: translateX(100%); }
 }
 
-@keyframes genDiagSlash {
-  0% { transform: translateX(120%) skewX(-14deg); }
-  45% { transform: translateX(-10%) skewX(-14deg); }
-  55% { transform: translateX(-10%) skewX(-14deg); }
-  100% { transform: translateX(-130%) skewX(-14deg); }
+@keyframes slowCurtainBT {
+  0% { transform: translateY(100%); }
+  44% { transform: translateY(0%); }
+  56% { transform: translateY(0%); }
+  100% { transform: translateY(-100%); }
 }
 
-@keyframes genCenterIris {
-  0% { clip-path: circle(0% at 50% 50%); opacity: 1; }
-  50% { clip-path: circle(120% at 50% 50%); opacity: 1; }
-  100% { clip-path: circle(120% at 50% 50%); opacity: 0; }
+@keyframes slowCurtainTB {
+  0% { transform: translateY(-100%); }
+  44% { transform: translateY(0%); }
+  56% { transform: translateY(0%); }
+  100% { transform: translateY(100%); }
 }
 
-@keyframes genSideLeft {
+@keyframes slowSideL {
   0% { transform: translateX(-100%); }
   45% { transform: translateX(0%); }
   55% { transform: translateX(0%); }
   100% { transform: translateX(-100%); }
 }
 
-@keyframes genSideRight {
+@keyframes slowSideR {
   0% { transform: translateX(100%); }
   45% { transform: translateX(0%); }
   55% { transform: translateX(0%); }
   100% { transform: translateX(100%); }
 }
 
-@keyframes genShutterTop {
+@keyframes slowShutterT {
   0% { transform: translateY(-100%); }
   45% { transform: translateY(0%); }
   55% { transform: translateY(0%); }
   100% { transform: translateY(-100%); }
 }
 
-@keyframes genShutterBottom {
+@keyframes slowShutterB {
   0% { transform: translateY(100%); }
   45% { transform: translateY(0%); }
   55% { transform: translateY(0%); }
   100% { transform: translateY(100%); }
 }
 
-@keyframes genBlindCol {
+@keyframes slowDiagSlash {
+  0% { transform: translateX(125%) skewX(-14deg); }
+  44% { transform: translateX(-10%) skewX(-14deg); }
+  56% { transform: translateX(-10%) skewX(-14deg); }
+  100% { transform: translateX(-135%) skewX(-14deg); }
+}
+
+@keyframes slowCenterIris {
+  0% { clip-path: circle(0% at 50% 50%); opacity: 1; }
+  48% { clip-path: circle(120% at 50% 50%); opacity: 1; }
+  100% { clip-path: circle(120% at 50% 50%); opacity: 0; }
+}
+
+@keyframes slowSonarRing {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(1.25); opacity: 0; }
+}
+
+@keyframes slowBlindV {
   0% { transform: scaleY(0); transform-origin: top; }
   45% { transform: scaleY(1); transform-origin: top; }
   55% { transform: scaleY(1); transform-origin: bottom; }
   100% { transform: scaleY(0); transform-origin: bottom; }
 }
 
-.page-gen-fade { animation: genCrossfade 520ms ease-out forwards; }
-.page-gen-zoom { animation: genZoomFade 560ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
-.page-gen-slide-up { animation: genSlideUp 520ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
-.page-gen-slide-down { animation: genSlideDown 520ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
-.page-gen-blur { animation: genBlurDissolve 1050ms cubic-bezier(0.22, 0.8, 0.25, 1) forwards; }
+@keyframes slowBlindH {
+  0% { transform: scaleX(0); transform-origin: left; }
+  45% { transform: scaleX(1); transform-origin: left; }
+  55% { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0); transform-origin: right; }
+}
 
-.ov-gen-curtain-rl { animation: genCurtainRL 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.ov-gen-curtain-lr { animation: genCurtainLR 900ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.ov-gen-diag { animation: genDiagSlash 920ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.ov-gen-iris { animation: genCenterIris 950ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-.ov-gen-side-l { animation: genSideLeft 960ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.ov-gen-side-r { animation: genSideRight 960ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.ov-gen-shutter-t { animation: genShutterTop 1050ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.ov-gen-shutter-b { animation: genShutterBottom 1050ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
-.ov-gen-blind { animation: genBlindCol 860ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+@keyframes slowScanBar {
+  0% { transform: translateY(-10vh); opacity: 1; }
+  100% { transform: translateY(110vh); opacity: 0.4; }
+}
+
+@keyframes slowTilt3D {
+  0% { opacity: 0; transform: perspective(1200px) rotateX(9deg) translateY(36px) scale(0.96); }
+  100% { opacity: 1; transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1); }
+}
+
+@keyframes slowMistGlow {
+  0% { opacity: 0; transform: scale(0.92); }
+  48% { opacity: 0.98; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.12); }
+}
+
+@keyframes slowCornerWipe {
+  0% { clip-path: polygon(0 0, 0 0, 0 0); opacity: 1; }
+  48% { clip-path: polygon(0 0, 220% 0, 0 220%); opacity: 1; }
+  100% { clip-path: polygon(0 0, 220% 0, 0 220%); opacity: 0; }
+}
+
+@keyframes slowCornerTL {
+  0% { transform: translate(-100%, -100%); }
+  45% { transform: translate(0, 0); }
+  55% { transform: translate(0, 0); }
+  100% { transform: translate(-100%, -100%); }
+}
+@keyframes slowCornerTR {
+  0% { transform: translate(100%, -100%); }
+  45% { transform: translate(0, 0); }
+  55% { transform: translate(0, 0); }
+  100% { transform: translate(100%, -100%); }
+}
+@keyframes slowCornerBL {
+  0% { transform: translate(-100%, 100%); }
+  45% { transform: translate(0, 0); }
+  55% { transform: translate(0, 0); }
+  100% { transform: translate(-100%, 100%); }
+}
+@keyframes slowCornerBR {
+  0% { transform: translate(100%, 100%); }
+  45% { transform: translate(0, 0); }
+  55% { transform: translate(0, 0); }
+  100% { transform: translate(100%, 100%); }
+}
+
+.p-slow-zoom-in { animation: slowZoomIn 1200ms cubic-bezier(0.22, 0.8, 0.25, 1) forwards; }
+.p-slow-zoom-out { animation: slowZoomOut 1200ms cubic-bezier(0.22, 0.8, 0.25, 1) forwards; }
+.p-slow-tilt-3d { animation: slowTilt3D 1200ms cubic-bezier(0.22, 0.8, 0.25, 1) forwards; }
+
+.o-slow-fade { animation: slowObsidianFade 1250ms ease-in-out forwards; }
+.o-slow-curtain-rl { animation: slowCurtainRL 1250ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-curtain-lr { animation: slowCurtainLR 1250ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-curtain-bt { animation: slowCurtainBT 1250ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-curtain-tb { animation: slowCurtainTB 1250ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-side-l { animation: slowSideL 1300ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-side-r { animation: slowSideR 1300ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-shutter-t { animation: slowShutterT 1300ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-shutter-b { animation: slowShutterB 1300ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-diag { animation: slowDiagSlash 1250ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-iris { animation: slowCenterIris 1300ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.o-slow-sonar-1 { animation: slowSonarRing 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.o-slow-sonar-2 { animation: slowSonarRing 1250ms cubic-bezier(0.2, 0.8, 0.2, 1) 140ms forwards; }
+.o-slow-blind-v { animation: slowBlindV 1150ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-blind-h { animation: slowBlindH 1150ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-scan { animation: slowScanBar 1200ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+.o-slow-mist { animation: slowMistGlow 1350ms ease-in-out forwards; }
+.o-slow-corner-wipe { animation: slowCornerWipe 1300ms cubic-bezier(0.55, 0, 0.25, 1) forwards; }
+.o-slow-c-tl { animation: slowCornerTL 1350ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-c-tr { animation: slowCornerTR 1350ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-c-bl { animation: slowCornerBL 1350ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+.o-slow-c-br { animation: slowCornerBR 1350ms cubic-bezier(0.65, 0, 0.35, 1) forwards; }
 
 
