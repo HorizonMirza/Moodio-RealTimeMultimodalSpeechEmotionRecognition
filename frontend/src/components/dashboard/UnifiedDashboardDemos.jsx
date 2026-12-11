@@ -27,7 +27,7 @@ function CurrentEmotionCard() {
         </span>
       </div>
 
-      <div className="flex-1 min-h-0 p-3 grid grid-rows-4 gap-2">
+      <div className="flex-1 min-h-0 p-2.5 grid grid-rows-4 gap-1.5">
         {EMOTION_KEYS.map((em) => {
           const pct = isLiveActive ? (currentEmotion.probabilities[em] ?? 0) : 0;
           const ec = getEmotionColor(em, isDark);
@@ -93,7 +93,7 @@ function CountersCard() {
         </span>
       </div>
 
-      <div className="flex-1 min-h-0 p-3 grid grid-cols-2 grid-rows-2 gap-2">
+      <div className="flex-1 min-h-0 p-2.5 grid grid-cols-2 grid-rows-2 gap-1.5">
         {items.map((item) => {
           const isDom = isRecording && currentEmotion.label === item.key && item.count > 0;
           const ec = getEmotionColor(item.key, isDark);
@@ -107,7 +107,7 @@ function CountersCard() {
               }}
             >
               <span
-                className="font-mono text-[26px] sm:text-[28px] font-bold leading-none tabular-nums"
+                className="font-mono text-[24px] sm:text-[26px] font-bold leading-none tabular-nums"
                 style={{ color: item.count === 0 ? 'var(--p-muted)' : ec.color }}
               >
                 {String(item.count).padStart(2, '0')}
