@@ -17,7 +17,7 @@ const MONTHS_EN = [
 
 /**
  * Exact requested filename format:
- * "Moodio - 17.46 - 11 December 2026.xlsx"
+ * "Moodio - 18.08 - 11 December 2026.xlsx"
  */
 export function buildMoodioExcelFilename(date = new Date()) {
   const hh = String(date.getHours()).padStart(2, '0');
@@ -66,12 +66,12 @@ function computeStats(logs) {
 }
 
 /**
- * Final Locked Excel Export (Bright Emerald Mint — Compact Black & White Typography):
- * - Font: Times New Roman throughout, strictly BLACK (#000000) and WHITE (#FFFFFF) only
- * - All Borders (#000000 thin) on every table, title, and KPI cell
- * - Row 1 Title Banner: "Exported: Moodio - HH.MM - D Month YYYY" (white bold on #059669)
- * - Compact column widths so the sheet fits cleanly without excessive width
- * - Event Log Table on top, KPI Summary block (TOTAL | DOMINANT | AVG CONF. | HAPPY / SAD | ANGRY / NEUTRAL) below
+ * Final Locked Excel Export (Exact Blue Header Reference Layout):
+ * - Font: Times New Roman throughout, strictly BLACK (#000000) & WHITE (#FFFFFF)
+ * - Row 1: "Moodio - HH.MM - D Month YYYY" (white bold on #5B9BD5 blue banner)
+ * - Row 2: Directly below Row 1 -> "NO | TIME | EMOTION | CONFIDENCE | TRANSCRIPT" (white bold on #8EA9DB)
+ * - Rows 3..N: Compact data rows (zebra #FFFFFF / #ECFDF5, pastel emotion fill, black text)
+ * - 1 blank spacer row, then KPI Summary Header (#CBD9F0 + black bold) and Values (#FFFFFF + black bold)
  */
 export async function exportEventLogsToExcel(eventLogs) {
   if (!eventLogs || eventLogs.length === 0) return;
@@ -79,7 +79,7 @@ export async function exportEventLogsToExcel(eventLogs) {
   const stats = computeStats(eventLogs);
   const now = new Date();
   const filename = buildMoodioExcelFilename(now);
-  const exportedLabel = filename.replace(/\.xlsx$/i, '');
+  const titleLabel = filename.replace(/\.xlsx$/i, '');
 
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Moodio SER';
@@ -93,41 +93,37 @@ export async function exportEventLogsToExcel(eventLogs) {
     (max, r) => Math.max(max, String(r.transcript || '').length),
     0
   );
-  // Compact, well-proportioned widths (not overly wide)
   const transcriptWidth = Math.max(44, Math.min(72, maxTranscriptLen + 6));
 
   ws.columns = [
     { key: 'no', width: 9 },
     { key: 'time', width: 14 },
-    { key: 'emotion', width: 15 },
-    { key: 'conf', width: 16 },
+    { key: 'emotion', width: 16 },
+    { key: 'conf', width: 18 },
     { key: 'transcript', width: transcriptWidth },
   ];
 
   const FONT = 'Times New Roman';
   const BORDER = allBorders('000000');
 
-  // Row 1: Title Banner ("Exported: Moodio - HH.MM - D Month YYYY")
+  // Row 1: Blue Title Banner ("Moodio - HH.MM - D Month YYYY")
   ws.mergeCells('A1:E1');
   const titleCell = ws.getCell('A1');
-  titleCell.value = `Exported: ${exportedLabel}`;
+  titleCell.value = titleLabel;
   titleCell.font = { name: FONT, size: 13, bold: true, color: { argb: 'FFFFFF' } };
-  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '059669' } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '5B9BD5' } };
   titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-  ws.getRow(1).height = 30;
+  ws.getRow(1).height = 28;
   for (let c = 1; c <= 5; c += 1) ws.getCell(1, c).border = BORDER;
 
-  // Row 2: Thin Spacer
-  ws.getRow(2).height = 8;
-
-  // Row 3: Event Log Table Header (Vivid Emerald #059669 + crisp White bold text)
-  const headerRowIdx = 3;
+  // Row 2: Event Log Table Header directly below Title (#8EA9DB + white bold)
+  const headerRowIdx = 2;
   const headerRow = ws.getRow(headerRowIdx);
   headerRow.values = ['NO', 'TIME', 'EMOTION', 'CONFIDENCE', 'TRANSCRIPT'];
-  headerRow.height = 26;
+  headerRow.height = 24;
   headerRow.eachCell((cell, colNum) => {
     cell.font = { name: FONT, size: 11, bold: true, color: { argb: 'FFFFFF' } };
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '059669' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: '8EA9DB' } };
     cell.alignment = {
       vertical: 'middle',
       horizontal: colNum === 5 ? 'left' : 'center',
@@ -136,7 +132,7 @@ export async function exportEventLogsToExcel(eventLogs) {
     cell.border = BORDER;
   });
 
-  // Rows 4..N: Event Log Data Rows (All text strictly Black #000000)
+  // Rows 3..N: Event Log Data Rows (all text strictly pure Black #000000)
   eventLogs.forEach((row, idx) => {
     const rIdx = headerRowIdx + 1 + idx;
     const r = ws.getRow(rIdx);
@@ -149,7 +145,7 @@ export async function exportEventLogsToExcel(eventLogs) {
       : 1;
 
     r.values = [idx + 1, row.timestamp, row.emotion.toUpperCase(), confNum, transcriptText];
-    r.height = Math.max(24, estimatedLines * 18 + 6);
+    r.height = Math.max(21, estimatedLines * 17 + 4);
 
     const baseFill = idx % 2 === 1 ? 'ECFDF5' : 'FFFFFF';
 
@@ -181,18 +177,18 @@ export async function exportEventLogsToExcel(eventLogs) {
     });
   });
 
-  // Spacer Row below Event Log Table
+  // 1 Blank Spacer Row between Table and Bottom KPI Summary
   const spacerAfterDataIdx = headerRowIdx + eventLogs.length + 1;
-  ws.getRow(spacerAfterDataIdx).height = 10;
+  ws.getRow(spacerAfterDataIdx).height = 12;
 
-  // Bottom KPI Header Row (Mint fill + pure Black bold text)
+  // Bottom KPI Header Row (Soft Blue #CBD9F0 + pure Black bold text)
   const kpiHeaderIdx = spacerAfterDataIdx + 1;
   const kpiHeaders = ws.getRow(kpiHeaderIdx);
   kpiHeaders.values = ['TOTAL', 'DOMINANT', 'AVG CONF.', 'HAPPY / SAD', 'ANGRY / NEUTRAL'];
-  kpiHeaders.height = 24;
+  kpiHeaders.height = 22;
   kpiHeaders.eachCell((c) => {
     c.font = { name: FONT, size: 11, bold: true, color: { argb: '000000' } };
-    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'A7F3D0' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'CBD9F0' } };
     c.alignment = { horizontal: 'center', vertical: 'middle' };
     c.border = BORDER;
   });
@@ -207,9 +203,9 @@ export async function exportEventLogsToExcel(eventLogs) {
     `${stats.counts.Happy}  /  ${stats.counts.Sad}`,
     `${stats.counts.Angry}  /  ${stats.counts.Neutral}`,
   ];
-  kpiVals.height = 26;
+  kpiVals.height = 22;
   kpiVals.eachCell((c, colNum) => {
-    c.font = { name: FONT, size: 11.5, bold: true, color: { argb: '000000' } };
+    c.font = { name: FONT, size: 11, bold: true, color: { argb: '000000' } };
     c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFF' } };
     c.alignment = { horizontal: 'center', vertical: 'middle' };
     c.border = BORDER;
