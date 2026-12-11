@@ -80,6 +80,7 @@ export function AppProvider({ children }) {
   // Settings
   const [settings, setSettings] = useState({
     audioInput: AUDIO_DEVICES[0],
+    detectionMode: 'interval', // 'interval' | 'utterance'
     slidingWindow: '2.0s',
     confidenceThreshold: 0.0,
     csDummyAutoResponse: true,
@@ -243,15 +244,16 @@ export function AppProvider({ children }) {
     return () => clearInterval(id);
   }, [liveStatus]);
 
-  // Push updated slidingWindow to active WebSocket stream when running live model
+  // Push updated detectionMode / slidingWindow to active WebSocket stream when running live model
   useEffect(() => {
     if (liveStatus === 'recording' && engineMode === 'live_model' && streamClientRef.current) {
       const parsedSec = parseFloat(settings.slidingWindow);
-      if (Number.isFinite(parsedSec) && parsedSec > 0) {
-        streamClientRef.current.updateSlidingWindow(parsedSec);
-      }
+      streamClientRef.current.updateConfig({
+        detectionMode: settings.detectionMode,
+        slidingWindowSec: Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 2.0,
+      });
     }
-  }, [liveStatus, engineMode, settings.slidingWindow]);
+  }, [liveStatus, engineMode, settings.detectionMode, settings.slidingWindow]);
 
   // Live mock inference stream (runs ONLY when backend/.pth is unavailable — automatic demo fallback)
   useEffect(() => {
@@ -308,7 +310,12 @@ export function AppProvider({ children }) {
     };
 
     const parsedSec = parseFloat(settings.slidingWindow);
-    const windowMs = Number.isFinite(parsedSec) && parsedSec > 0 ? Math.round(parsedSec * 1000) : 1000;
+    const windowMs =
+      settings.detectionMode === 'utterance'
+        ? 3200
+        : Number.isFinite(parsedSec) && parsedSec > 0
+          ? Math.round(parsedSec * 1000)
+          : 2000;
 
     const initialTimeout = setTimeout(pushNextUtterance, Math.min(windowMs, 500));
     const intervalId = setInterval(pushNextUtterance, windowMs);
@@ -317,7 +324,7 @@ export function AppProvider({ children }) {
       clearTimeout(initialTimeout);
       clearInterval(intervalId);
     };
-  }, [liveStatus, engineMode, settings.slidingWindow, settings.confidenceThreshold, settings.csDummyAutoResponse]);
+  }, [liveStatus, engineMode, settings.detectionMode, settings.slidingWindow, settings.confidenceThreshold, settings.csDummyAutoResponse]);
 
   const resetSession = () => {
     streamClientRef.current?.stop();
@@ -361,6 +368,7 @@ export function AppProvider({ children }) {
       const slidingSec = Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 1.0;
 
       const client = new MoodioAudioStreamClient({
+        detectionMode: settings.detectionMode,
         slidingWindowSec: slidingSec,
         onPrediction: (pred) => {
           const timestamp = formatNowTime();

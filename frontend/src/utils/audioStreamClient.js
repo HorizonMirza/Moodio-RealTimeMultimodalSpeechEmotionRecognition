@@ -60,11 +60,18 @@ function downsampleFloat32(input, inputRate, targetRate = TARGET_SAMPLE_RATE) {
 }
 
 export class MoodioAudioStreamClient {
-  constructor({ onPrediction, onError, onClose, slidingWindowSec = 1.0 }) {
+  constructor({
+    onPrediction,
+    onError,
+    onClose,
+    slidingWindowSec = 2.0,
+    detectionMode = 'interval',
+  }) {
     this.onPrediction = onPrediction;
     this.onError = onError;
     this.onClose = onClose;
     this.slidingWindowSec = slidingWindowSec;
+    this.detectionMode = detectionMode;
 
     this.ws = null;
     this.mediaStream = null;
@@ -115,6 +122,7 @@ export class MoodioAudioStreamClient {
         ws.send(
           JSON.stringify({
             type: 'config',
+            detection_mode: this.detectionMode,
             sliding_window_sec: this.slidingWindowSec,
             sample_rate: TARGET_SAMPLE_RATE,
           })
@@ -177,13 +185,15 @@ export class MoodioAudioStreamClient {
     silentGain.connect(this.audioCtx.destination);
   }
 
-  updateSlidingWindow(sec) {
-    this.slidingWindowSec = sec;
+  updateConfig({ slidingWindowSec, detectionMode }) {
+    if (slidingWindowSec !== undefined) this.slidingWindowSec = slidingWindowSec;
+    if (detectionMode !== undefined) this.detectionMode = detectionMode;
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(
         JSON.stringify({
           type: 'config',
-          sliding_window_sec: sec,
+          detection_mode: this.detectionMode,
+          sliding_window_sec: this.slidingWindowSec,
           sample_rate: TARGET_SAMPLE_RATE,
         })
       );

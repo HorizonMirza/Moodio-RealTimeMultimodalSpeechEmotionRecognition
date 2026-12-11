@@ -170,21 +170,54 @@ export function LiveStreamPanel() {
         </div>
       </div>
 
-      {/* 3. Fixed AUDIO CONFIGURATION Card (0.5s / 1.0s / 2.0s) */}
+      {/* 3. Fixed AUDIO CONFIGURATION Card (2 Modes: INTERVAL vs PER SENTENCE + 0.5s..4.0s) */}
       <div
-        className={`shrink-0 rounded-2xl ${surface} p-3.5 flex flex-col gap-2.5 overflow-hidden`}
+        className={`shrink-0 rounded-2xl ${surface} p-3 flex flex-col gap-2 overflow-hidden`}
         style={{
           borderRadius: '10px',
           borderLeftWidth: '3px',
           borderLeftColor: 'var(--p-accent)',
         }}
       >
-        <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
-          {t.left.audioConfig}
-        </span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.14em] truncate">
+            {t.left.audioConfig}
+          </span>
+
+          {/* 2-Mode Toggle: INTERVAL vs PER SENTENCE (Auto-Pause VAD) */}
+          <div
+            className="inline-flex items-center p-0.5 rounded-lg border shrink-0"
+            style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
+          >
+            <button
+              type="button"
+              onClick={() => setSettings((p) => ({ ...p, detectionMode: 'interval' }))}
+              className={`px-2 py-0.5 rounded-md font-mono text-[9.5px] uppercase cursor-pointer transition-colors ${
+                settings.detectionMode === 'interval'
+                  ? 'bg-mint-flat text-black font-bold'
+                  : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
+              }`}
+            >
+              {t.left.modeInterval}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettings((p) => ({ ...p, detectionMode: 'utterance' }))}
+              className={`px-2 py-0.5 rounded-md font-mono text-[9.5px] uppercase cursor-pointer transition-colors ${
+                settings.detectionMode === 'utterance'
+                  ? 'bg-mint-flat text-black font-bold'
+                  : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
+              }`}
+            >
+              {t.left.modeUtterance}
+            </button>
+          </div>
+        </div>
 
         <div
-          className="grid grid-cols-5 gap-1 p-1 rounded-xl border"
+          className={`grid grid-cols-5 gap-1 p-1 rounded-xl border transition-opacity ${
+            settings.detectionMode === 'utterance' ? 'opacity-35 pointer-events-none' : ''
+          }`}
           style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
         >
           {WINDOW_OPTIONS.map((opt) => (

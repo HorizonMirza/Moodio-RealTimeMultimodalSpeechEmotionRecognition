@@ -96,29 +96,40 @@ async def predict_pcm_http(
 @app.websocket("/ws/stream")
 async def stream_audio_websocket(websocket: WebSocket) -> None:
     """
-    Real-time sliding-window PCM streaming endpoint.
+    Real-time PCM streaming endpoint supporting two detection modes:
+    - "interval": Fixed sliding window (triggers every `sliding_window_sec` = 0.5s..4.0s)
+    - "utterance": Voice Activity Detection / Auto-Pause (accumulates full speech until
+      ~0.9s silence pause or max_duration_sec, then transcribes & predicts as 1 complete sentence)
 
     Protocol:
-    - Client sends JSON text messages:
-      {"type": "config", "sliding_window_sec": 1.0, "sample_rate": 16000}
+    - Client sends JSON control messages:
+      {"type": "config", "detection_mode": "interval" | "utterance", "sliding_window_sec": 2.0, "sample_rate": 16000}
       {"type": "reset"}
     - Client sends binary frames:
       little-endian float32 mono PCM audio at `sample_rate` (default 16000 Hz)
-    - Server emits JSON messages:
-      {"type": "ready", ...health}
-      {"type": "prediction", "label": "Happy", "confidence": 0.86, "probabilities": {...}, "transcript": "..."}
-      {"type": "skipped", "reason": "silence" | "empty_transcript"}
-      {"type": "error", "message": "..."}
     """
     await websocket.accept()
     await websocket.send_json({"type": "ready", **engine_service.health()})
 
     sample_rate = engine_service.sample_rate
-    sliding_window_sec = 1.0
-    max_context_sec = min(settings.context_window_seconds, engine_service.max_duration_seconds)
+    detection_mode = "interval"  # "interval" | "utterance"
+    sliding_window_sec = 2.0
+    max_model_sec = engine_service.max_duration_seconds
 
+    # Interval mode state
     ring_buffer = np.zeros(0, dtype=np.float32)
     samples_since_infer = 0
+
+    # Utterance (Auto-Pause / VAD) mode state
+    utterance_buffer = np.zeros(0, dtype=np.float32)
+    pre_roll_buffer = np.zeros(0, dtype=np.float32)
+    is_speaking = False
+    silence_samples = 0
+    speech_rms_threshold = max(settings.silence_rms_threshold * 1.8, 0.011)
+    pause_flush_sec = 0.9
+    min_utterance_sec = 0.45
+    pre_roll_sec = 0.25
+
     inference_busy = False
     disconnected = False
     last_transcript = ""
@@ -148,7 +159,6 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
             if disconnected:
                 return
             err_msg = str(exc)
-            # Empty Whisper transcript on brief noise should be skipped silently instead of crashing stream
             if "empty transcript" in err_msg.lower():
                 await safe_send_json({"type": "skipped", "reason": "empty_transcript"})
             else:
@@ -156,6 +166,16 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                 await safe_send_json({"type": "error", "message": err_msg})
         finally:
             inference_busy = False
+
+    def reset_buffers() -> None:
+        nonlocal ring_buffer, samples_since_infer, utterance_buffer, pre_roll_buffer, is_speaking, silence_samples, last_transcript
+        ring_buffer = np.zeros(0, dtype=np.float32)
+        samples_since_infer = 0
+        utterance_buffer = np.zeros(0, dtype=np.float32)
+        pre_roll_buffer = np.zeros(0, dtype=np.float32)
+        is_speaking = False
+        silence_samples = 0
+        last_transcript = ""
 
     try:
         while True:
@@ -172,14 +192,18 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
 
                 msg_type = payload.get("type")
                 if msg_type == "config":
-                    win = float(payload.get("sliding_window_sec", sliding_window_sec))
-                    sliding_window_sec = max(0.5, min(win, 5.0))
+                    if "sliding_window_sec" in payload:
+                        win = float(payload["sliding_window_sec"])
+                        sliding_window_sec = max(0.5, min(win, 5.0))
+                    if "detection_mode" in payload:
+                        requested_mode = str(payload["detection_mode"]).strip().lower()
+                        if requested_mode in {"interval", "utterance"} and requested_mode != detection_mode:
+                            detection_mode = requested_mode
+                            reset_buffers()
                     if "sample_rate" in payload:
                         sample_rate = int(payload["sample_rate"])
                 elif msg_type == "reset":
-                    ring_buffer = np.zeros(0, dtype=np.float32)
-                    samples_since_infer = 0
-                    last_transcript = ""
+                    reset_buffers()
                 continue
 
             raw_bytes = message.get("bytes")
@@ -191,34 +215,84 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
             if chunk.size == 0:
                 continue
 
-            # Append to rolling ring buffer capped at max_context_sec
-            max_samples = int(max_context_sec * sample_rate)
-            ring_buffer = np.concatenate((ring_buffer, chunk))
-            if ring_buffer.size > max_samples:
-                ring_buffer = ring_buffer[-max_samples:]
+            if detection_mode == "utterance":
+                # Voice Activity Detection (Auto-Pause per complete spoken sentence)
+                chunk_rms = float(np.sqrt(np.mean(np.square(chunk))))
+                max_pre_roll = int(pre_roll_sec * sample_rate)
+                max_utterance_samples = int(max_model_sec * sample_rate)
+                pause_samples_target = int(pause_flush_sec * sample_rate)
+                min_utterance_samples = int(min_utterance_sec * sample_rate)
 
-            samples_since_infer += chunk.size
-            hop_samples = int(sliding_window_sec * sample_rate)
-            min_samples = int(settings.min_audio_seconds * sample_rate)
+                if chunk_rms >= speech_rms_threshold:
+                    if not is_speaking:
+                        is_speaking = True
+                        utterance_buffer = np.concatenate((pre_roll_buffer, chunk))
+                    else:
+                        utterance_buffer = np.concatenate((utterance_buffer, chunk))
+                    silence_samples = 0
+                else:
+                    if is_speaking:
+                        utterance_buffer = np.concatenate((utterance_buffer, chunk))
+                        silence_samples += chunk.size
+                    else:
+                        pre_roll_buffer = np.concatenate((pre_roll_buffer, chunk))
+                        if pre_roll_buffer.size > max_pre_roll:
+                            pre_roll_buffer = pre_roll_buffer[-max_pre_roll:]
 
-            if (
-                not inference_busy
-                and samples_since_infer >= hop_samples
-                and ring_buffer.size >= min_samples
-            ):
-                samples_since_infer = 0
-                if not engine_service.is_ready:
-                    await websocket.send_json(
-                        {
-                            "type": "error",
-                            "message": engine_service.load_error or "Model checkpoint belum dimuat.",
-                        }
-                    )
-                    continue
+                should_flush = is_speaking and (
+                    (silence_samples >= pause_samples_target and utterance_buffer.size >= min_utterance_samples)
+                    or utterance_buffer.size >= max_utterance_samples
+                )
 
-                inference_busy = True
-                snapshot = ring_buffer.copy()
-                asyncio.create_task(run_inference_task(snapshot, sample_rate))
+                if should_flush:
+                    snapshot = utterance_buffer[:max_utterance_samples].copy()
+                    utterance_buffer = np.zeros(0, dtype=np.float32)
+                    pre_roll_buffer = np.zeros(0, dtype=np.float32)
+                    is_speaking = False
+                    silence_samples = 0
+
+                    if not engine_service.is_ready:
+                        await safe_send_json(
+                            {
+                                "type": "error",
+                                "message": engine_service.load_error or "Model checkpoint belum dimuat.",
+                            }
+                        )
+                        continue
+
+                    if not inference_busy:
+                        inference_busy = True
+                        asyncio.create_task(run_inference_task(snapshot, sample_rate))
+            else:
+                # Fixed Sliding-Window Interval Mode (0.5s / 1.0s / 2.0s / 3.0s / 4.0s)
+                max_context_sec = min(max(settings.context_window_seconds, sliding_window_sec), max_model_sec)
+                max_samples = int(max_context_sec * sample_rate)
+                ring_buffer = np.concatenate((ring_buffer, chunk))
+                if ring_buffer.size > max_samples:
+                    ring_buffer = ring_buffer[-max_samples:]
+
+                samples_since_infer += chunk.size
+                hop_samples = int(sliding_window_sec * sample_rate)
+                min_samples = int(settings.min_audio_seconds * sample_rate)
+
+                if (
+                    not inference_busy
+                    and samples_since_infer >= hop_samples
+                    and ring_buffer.size >= min_samples
+                ):
+                    samples_since_infer = 0
+                    if not engine_service.is_ready:
+                        await safe_send_json(
+                            {
+                                "type": "error",
+                                "message": engine_service.load_error or "Model checkpoint belum dimuat.",
+                            }
+                        )
+                        continue
+
+                    inference_busy = True
+                    snapshot = ring_buffer.copy()
+                    asyncio.create_task(run_inference_task(snapshot, sample_rate))
 
     except WebSocketDisconnect:
         disconnected = True
