@@ -96,17 +96,14 @@ async def predict_pcm_http(
 @app.websocket("/ws/stream")
 async def stream_audio_websocket(websocket: WebSocket) -> None:
     """
-    Real-time PCM streaming endpoint supporting two detection modes:
-    - "interval": Fixed sliding window (triggers every `sliding_window_sec` = 0.5s..4.0s)
-    - "utterance": Voice Activity Detection / Auto-Pause (accumulates full speech until
-      ~0.9s silence pause or max_duration_sec, then transcribes & predicts as 1 complete sentence)
-
-    Protocol:
-    - Client sends JSON control messages:
-      {"type": "config", "detection_mode": "interval" | "utterance", "sliding_window_sec": 2.0, "sample_rate": 16000}
-      {"type": "reset"}
-    - Client sends binary frames:
-      little-endian float32 mono PCM audio at `sample_rate` (default 16000 Hz)
+    Real-time PCM streaming endpoint:
+    - Emotion bars (CURRENT EMOTION) ALWAYS update on the selected `sliding_window_sec` (0.5s..4.0s).
+    - Transcript logging (`log_transcript`) depends on `detection_mode`:
+      * "interval": Logs transcript + counter on every `sliding_window_sec` prediction.
+      * "utterance" (Per Sentence): Emotion bars still update every `sliding_window_sec`
+        (`log_transcript: False`), while VAD accumulates continuous speech and flushes
+        ONE complete sentence transcript (`log_transcript: True`) once the speaker pauses (~0.9s)
+        or reaches `max_duration_sec` (6.0s).
     """
     await websocket.accept()
     await websocket.send_json({"type": "ready", **engine_service.health()})
@@ -116,11 +113,11 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
     sliding_window_sec = 2.0
     max_model_sec = engine_service.max_duration_seconds
 
-    # Interval mode state
+    # Interval emotion rolling buffer
     ring_buffer = np.zeros(0, dtype=np.float32)
     samples_since_infer = 0
 
-    # Utterance (Auto-Pause / VAD) mode state
+    # Per-sentence VAD buffer (active alongside interval when detection_mode == "utterance")
     utterance_buffer = np.zeros(0, dtype=np.float32)
     pre_roll_buffer = np.zeros(0, dtype=np.float32)
     is_speaking = False
@@ -130,9 +127,9 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
     min_utterance_sec = 0.45
     pre_roll_sec = 0.25
 
+    pending_utterance: tuple[np.ndarray, int] | None = None
     inference_busy = False
     disconnected = False
-    last_transcript = ""
 
     async def safe_send_json(data: dict[str, Any]) -> None:
         if disconnected:
@@ -142,16 +139,14 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
         except Exception:  # noqa: BLE001
             pass
 
-    async def run_inference_task(audio_snapshot: np.ndarray, sr: int) -> None:
-        nonlocal inference_busy, last_transcript
+    async def run_inference_task(audio_snapshot: np.ndarray, sr: int, log_transcript: bool) -> None:
+        nonlocal inference_busy, pending_utterance
         try:
             result = await asyncio.to_thread(engine_service.predict_pcm, audio_snapshot, sr)
             if disconnected:
                 return
             if result.get("type") == "prediction":
-                text = str(result.get("transcript") or "").strip()
-                if text:
-                    last_transcript = text
+                result["log_transcript"] = log_transcript
                 await safe_send_json(result)
             elif result.get("type") == "error":
                 await safe_send_json(result)
@@ -165,17 +160,21 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                 logger.warning("WebSocket inference error: %s", err_msg)
                 await safe_send_json({"type": "error", "message": err_msg})
         finally:
-            inference_busy = False
+            # If a finished full sentence was queued while an interval tick ran, flush it next!
+            if not disconnected and pending_utterance is not None and engine_service.is_ready:
+                queued_audio, queued_sr = pending_utterance
+                pending_utterance = None
+                asyncio.create_task(run_inference_task(queued_audio, queued_sr, True))
+            else:
+                inference_busy = False
 
-    def reset_buffers() -> None:
-        nonlocal ring_buffer, samples_since_infer, utterance_buffer, pre_roll_buffer, is_speaking, silence_samples, last_transcript
-        ring_buffer = np.zeros(0, dtype=np.float32)
-        samples_since_infer = 0
+    def reset_vad() -> None:
+        nonlocal utterance_buffer, pre_roll_buffer, is_speaking, silence_samples, pending_utterance
         utterance_buffer = np.zeros(0, dtype=np.float32)
         pre_roll_buffer = np.zeros(0, dtype=np.float32)
         is_speaking = False
         silence_samples = 0
-        last_transcript = ""
+        pending_utterance = None
 
     try:
         while True:
@@ -199,11 +198,13 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                         requested_mode = str(payload["detection_mode"]).strip().lower()
                         if requested_mode in {"interval", "utterance"} and requested_mode != detection_mode:
                             detection_mode = requested_mode
-                            reset_buffers()
+                            reset_vad()
                     if "sample_rate" in payload:
                         sample_rate = int(payload["sample_rate"])
                 elif msg_type == "reset":
-                    reset_buffers()
+                    ring_buffer = np.zeros(0, dtype=np.float32)
+                    samples_since_infer = 0
+                    reset_vad()
                 continue
 
             raw_bytes = message.get("bytes")
@@ -215,8 +216,16 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
             if chunk.size == 0:
                 continue
 
+            # 1. Always maintain rolling buffer for interval-based CURRENT EMOTION updates
+            max_context_sec = min(max(settings.context_window_seconds, sliding_window_sec), max_model_sec)
+            max_samples = int(max_context_sec * sample_rate)
+            ring_buffer = np.concatenate((ring_buffer, chunk))
+            if ring_buffer.size > max_samples:
+                ring_buffer = ring_buffer[-max_samples:]
+            samples_since_infer += chunk.size
+
+            # 2. When Per-Sentence mode is active, ALSO track continuous speech via VAD
             if detection_mode == "utterance":
-                # Voice Activity Detection (Auto-Pause per complete spoken sentence)
                 chunk_rms = float(np.sqrt(np.mean(np.square(chunk))))
                 max_pre_roll = int(pre_roll_sec * sample_rate)
                 max_utterance_samples = int(max_model_sec * sample_rate)
@@ -239,13 +248,13 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                         if pre_roll_buffer.size > max_pre_roll:
                             pre_roll_buffer = pre_roll_buffer[-max_pre_roll:]
 
-                should_flush = is_speaking and (
+                should_flush_sentence = is_speaking and (
                     (silence_samples >= pause_samples_target and utterance_buffer.size >= min_utterance_samples)
                     or utterance_buffer.size >= max_utterance_samples
                 )
 
-                if should_flush:
-                    snapshot = utterance_buffer[:max_utterance_samples].copy()
+                if should_flush_sentence:
+                    sentence_snapshot = utterance_buffer[:max_utterance_samples].copy()
                     utterance_buffer = np.zeros(0, dtype=np.float32)
                     pre_roll_buffer = np.zeros(0, dtype=np.float32)
                     is_speaking = False
@@ -258,41 +267,39 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                                 "message": engine_service.load_error or "Model checkpoint belum dimuat.",
                             }
                         )
-                        continue
-
-                    if not inference_busy:
+                    elif not inference_busy:
                         inference_busy = True
-                        asyncio.create_task(run_inference_task(snapshot, sample_rate))
-            else:
-                # Fixed Sliding-Window Interval Mode (0.5s / 1.0s / 2.0s / 3.0s / 4.0s)
-                max_context_sec = min(max(settings.context_window_seconds, sliding_window_sec), max_model_sec)
-                max_samples = int(max_context_sec * sample_rate)
-                ring_buffer = np.concatenate((ring_buffer, chunk))
-                if ring_buffer.size > max_samples:
-                    ring_buffer = ring_buffer[-max_samples:]
+                        asyncio.create_task(run_inference_task(sentence_snapshot, sample_rate, True))
+                    else:
+                        # Queue complete sentence so it runs immediately after current emotion tick finishes
+                        pending_utterance = (sentence_snapshot, sample_rate)
 
-                samples_since_infer += chunk.size
-                hop_samples = int(sliding_window_sec * sample_rate)
-                min_samples = int(settings.min_audio_seconds * sample_rate)
+            # 3. Trigger interval prediction every `sliding_window_sec` (0.5s..4.0s)
+            hop_samples = int(sliding_window_sec * sample_rate)
+            min_samples = int(settings.min_audio_seconds * sample_rate)
 
-                if (
-                    not inference_busy
-                    and samples_since_infer >= hop_samples
-                    and ring_buffer.size >= min_samples
-                ):
-                    samples_since_infer = 0
-                    if not engine_service.is_ready:
-                        await safe_send_json(
-                            {
-                                "type": "error",
-                                "message": engine_service.load_error or "Model checkpoint belum dimuat.",
-                            }
-                        )
-                        continue
+            if (
+                not inference_busy
+                and pending_utterance is None
+                and samples_since_infer >= hop_samples
+                and ring_buffer.size >= min_samples
+            ):
+                samples_since_infer = 0
+                if not engine_service.is_ready:
+                    await safe_send_json(
+                        {
+                            "type": "error",
+                            "message": engine_service.load_error or "Model checkpoint belum dimuat.",
+                        }
+                    )
+                    continue
 
-                    inference_busy = True
-                    snapshot = ring_buffer.copy()
-                    asyncio.create_task(run_inference_task(snapshot, sample_rate))
+                inference_busy = True
+                snapshot = ring_buffer.copy()
+                # In "interval" mode: update emotion AND log transcript.
+                # In "utterance" mode: update emotion bars live ONLY (transcript waits for finished sentence).
+                should_log_transcript = detection_mode == "interval"
+                asyncio.create_task(run_inference_task(snapshot, sample_rate, should_log_transcript))
 
     except WebSocketDisconnect:
         disconnected = True

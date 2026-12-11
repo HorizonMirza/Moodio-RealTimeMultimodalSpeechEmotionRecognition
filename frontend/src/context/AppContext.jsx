@@ -259,23 +259,28 @@ export function AppProvider({ children }) {
   useEffect(() => {
     if (liveStatus !== 'recording' || engineMode === 'live_model') return undefined;
 
-    const pushNextUtterance = () => {
+    const parsedSec = parseFloat(settings.slidingWindow);
+    const windowMs = Number.isFinite(parsedSec) && parsedSec > 0 ? Math.round(parsedSec * 1000) : 2000;
+
+    let tickCount = 0;
+    const handleDemoTick = () => {
+      tickCount += 1;
       const idx = liveScriptIndexRef.current % LIVE_SIMULATION_SCRIPT.length;
       const item = LIVE_SIMULATION_SCRIPT[idx];
-      liveScriptIndexRef.current += 1;
-
-      if (item.speaker === 'AGENT' && !settings.csDummyAutoResponse) {
-        return;
-      }
-
-      const timestamp = formatNowTime();
-      const entryId = `${Date.now()}-${idx}`;
 
       setCurrentEmotion({
         label: item.emotion,
         confidence: item.confidence,
         probabilities: item.probabilities,
       });
+
+      const shouldLog =
+        settings.detectionMode === 'interval' || tickCount === 1 || tickCount % 2 === 0;
+      if (!shouldLog) return;
+
+      liveScriptIndexRef.current += 1;
+      const timestamp = formatNowTime();
+      const entryId = `${Date.now()}-${idx}`;
 
       setTranscripts((prev) => [
         {
@@ -309,16 +314,8 @@ export function AppProvider({ children }) {
       }
     };
 
-    const parsedSec = parseFloat(settings.slidingWindow);
-    const windowMs =
-      settings.detectionMode === 'utterance'
-        ? 3200
-        : Number.isFinite(parsedSec) && parsedSec > 0
-          ? Math.round(parsedSec * 1000)
-          : 2000;
-
-    const initialTimeout = setTimeout(pushNextUtterance, Math.min(windowMs, 500));
-    const intervalId = setInterval(pushNextUtterance, windowMs);
+    const initialTimeout = setTimeout(handleDemoTick, Math.min(windowMs, 500));
+    const intervalId = setInterval(handleDemoTick, windowMs);
 
     return () => {
       clearTimeout(initialTimeout);
@@ -379,6 +376,11 @@ export function AppProvider({ children }) {
             confidence: pred.confidence,
             probabilities: pred.probabilities || INITIAL_PROBS,
           });
+
+          // If backend sent an interval-only emotion update during PER SENTENCE mode, do not log transcript yet
+          if (pred.log_transcript === false) {
+            return;
+          }
 
           const cleanText = String(pred.transcript || '').trim();
           const isDuplicateText =

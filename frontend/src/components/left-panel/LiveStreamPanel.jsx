@@ -215,9 +215,7 @@ export function LiveStreamPanel() {
         </div>
 
         <div
-          className={`grid grid-cols-5 gap-1 p-1 rounded-xl border transition-opacity ${
-            settings.detectionMode === 'utterance' ? 'opacity-35 pointer-events-none' : ''
-          }`}
+          className="grid grid-cols-5 gap-1 p-1 rounded-xl border"
           style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
         >
           {WINDOW_OPTIONS.map((opt) => (
