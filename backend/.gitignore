@@ -1,5 +1,6 @@
-# Ignore large model checkpoints inside backend/checkpoints
+# Ignore temporary/extra model checkpoints, keep production best_multimodal_ser.pth tracked for cloud deploy
 checkpoints/*.pth
+!checkpoints/best_multimodal_ser.pth
 checkpoints/*.pt
 checkpoints/*.ckpt
 checkpoints/*.bin
