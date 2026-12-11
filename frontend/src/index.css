@@ -4,6 +4,7 @@
 
 :root {
   --m-font-ui: "DM Sans", sans-serif;
+  --m-font-num: "Sora", sans-serif;
   --m-canvas: 3 11 9;
   --m-surface: 7 24 18;
   --m-elevated: 14 59 46;
@@ -44,6 +45,11 @@
 .font-body,
 .font-label {
   font-family: var(--m-font-ui) !important;
+}
+
+.font-mono,
+.tabular-nums {
+  font-family: var(--m-font-num) !important;
 }
 
 /* === GLOSSY ELECTRIC JADE RIM-LIGHT DEMOS (1-5) ACROSS ENTIRE APP === */

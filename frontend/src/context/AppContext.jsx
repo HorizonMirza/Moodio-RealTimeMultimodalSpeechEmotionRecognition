@@ -13,6 +13,21 @@ import { COLOR_PALETTES } from '../data/colorPalettes';
 import { APP_WELCOME_MATCH_DEMOS } from '../data/appWelcomeMatchDemos';
 import { MoodioAudioStreamClient, fetchBackendHealth } from '../utils/audioStreamClient';
 
+// Locked Light Mode Theme #4: Cool Slate Mist
+const LOCKED_LIGHT_MODE = {
+  canvas: '#E8EEF4',
+  card: '#FFFFFF',
+  cardBg: '#FFFFFF',
+  cardShadow: '0 2px 6px -2px rgba(15,23,42,0.08)',
+  inner: '#F1F5F9',
+  border: '#CBD5E1',
+  text: '#0F172A',
+  muted: '#475569',
+  accent: '#059669',
+  accentSoft: 'rgba(5,150,105,0.11)',
+  accentText: '#FFFFFF',
+};
+
 const AppContext = createContext(null);
 
 const INITIAL_COUNTERS = { Happy: 0, Sad: 0, Angry: 0, Neutral: 0 };
@@ -45,7 +60,6 @@ export function AppProvider({ children }) {
   const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
   const [fontPresetId, setFontPresetId] = useState(10); // Locked to #10 DM Sans
   const [activeTransition, setActiveTransition] = useState(null);
-  const [activeSwitchAnim, setActiveSwitchAnim] = useState(null);
   const [switchBodyClass, setSwitchBodyClass] = useState('');
   const [lang, setLang] = useState('en'); // 'en' | 'id'
   const [isMuted, setIsMuted] = useState(false);
@@ -180,18 +194,19 @@ export function AppProvider({ children }) {
     document.documentElement.setAttribute('data-rim-style', String(rimStyle));
   }, [rimStyle]);
 
-  // Sync selected UI font across the entire app
+  // Sync selected UI font (DM Sans) & Locked Number Font #7 (Sora)
   useEffect(() => {
     const preset = FONT_PRESETS.find((f) => f.id === fontPresetId) || FONT_PRESETS[0];
     document.documentElement.style.setProperty('--m-font-ui', preset.family);
+    document.documentElement.style.setProperty('--m-font-num', '"Sora", sans-serif');
   }, [fontPresetId]);
 
-  // Sync Welcome-Matched App Demo (Dark + Light) CSS variables
+  // Sync Welcome-Matched Dark Mode + Locked Light Mode #4 (Cool Slate Mist) CSS variables
   useEffect(() => {
     const pal =
       APP_WELCOME_MATCH_DEMOS.find((p) => p.id === appWelcomeMatchId) ||
       APP_WELCOME_MATCH_DEMOS[0];
-    const modeVars = theme === 'dark' ? pal.dark : pal.light;
+    const modeVars = theme === 'dark' ? pal.dark : LOCKED_LIGHT_MODE;
     const root = document.documentElement;
     root.style.setProperty('--p-canvas', modeVars.canvas);
     root.style.setProperty('--p-card', modeVars.card);
@@ -220,11 +235,12 @@ export function AppProvider({ children }) {
   const toggleLang = () => setLang((prev) => (prev === 'en' ? 'id' : 'en'));
   const toggleMute = () => setIsMuted((prev) => !prev);
 
-  // Dark <-> Light: Locked to #8 Emerald Flash Glint
+  // Dark <-> Light: Locked to #6 Frosted Glass Blur Morph
   const switchThemeWithTransition = () => {
-    setActiveSwitchAnim({ key: Date.now() });
+    setSwitchBodyClass('');
+    requestAnimationFrame(() => setSwitchBodyClass('sw-blur-body'));
     setTimeout(() => toggleTheme(), 180);
-    setTimeout(() => setActiveSwitchAnim(null), 560);
+    setTimeout(() => setSwitchBodyClass(''), 560);
   };
 
   // EN <-> ID: Locked to #7 Subtle Scale Pulse
@@ -588,7 +604,6 @@ export function AppProvider({ children }) {
       theme,
       toggleTheme,
       switchThemeWithTransition,
-      activeSwitchAnim,
       switchBodyClass,
       greenThemeId,
       setGreenThemeId,
@@ -637,7 +652,6 @@ export function AppProvider({ children }) {
     [
       lang,
       theme,
-      activeSwitchAnim,
       switchBodyClass,
       greenThemeId,
       paletteId,

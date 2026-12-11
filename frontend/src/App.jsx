@@ -4,7 +4,6 @@ import { WelcomePage } from './pages/WelcomePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { TransitionOverlay } from './components/common/TransitionOverlay';
-import { ThemeLangOverlay } from './components/common/ThemeLangOverlay';
 
 export default function App() {
   const { screen, switchBodyClass } = useApp();
@@ -21,7 +20,6 @@ export default function App() {
         )}
       </div>
       <TransitionOverlay />
-      <ThemeLangOverlay />
     </>
   );
 }

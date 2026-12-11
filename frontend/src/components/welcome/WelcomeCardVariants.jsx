@@ -5,10 +5,19 @@ import { StartMonitoringButton } from './StartMonitoringButton';
 
 /**
  * Locked Form #5 (Offset Poster — Glossy Obsidian-Jade Card over Neutral Carbon Background)
+ * Locked Subtitle #8: White -> Emerald -> White Shimmer
  */
 export function WelcomeCard({ onStart }) {
   const { theme, t } = useApp();
   const isDark = theme === 'dark';
+  const subtitleStyle = {
+    backgroundImage: isDark
+      ? 'linear-gradient(90deg, #FFFFFF 0%, #6EE7B7 50%, #FFFFFF 100%)'
+      : 'linear-gradient(90deg, #0F172A 0%, #059669 50%, #0F172A 100%)',
+    WebkitBackgroundClip: 'text',
+    backgroundClip: 'text',
+    color: 'transparent',
+  };
 
   return (
     <div className="relative w-full max-w-lg">
@@ -64,7 +73,7 @@ export function WelcomeCard({ onStart }) {
 
         <span
           className="font-label text-[12px] font-semibold uppercase tracking-[0.18em]"
-          style={{ color: isDark ? '#00E599' : '#059669' }}
+          style={subtitleStyle}
         >
           {t.brandSubtitle}
         </span>

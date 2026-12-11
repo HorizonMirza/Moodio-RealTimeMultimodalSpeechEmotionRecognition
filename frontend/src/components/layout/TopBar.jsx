@@ -2,23 +2,39 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { MoodioLogo } from '../common/MoodioLogo';
 
-function SoundActiveIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+/**
+ * Locked Sound / Mute Icon (#1 Classic Speaker + Cross with larger crisp X)
+ */
+function SoundIcon({ muted = false }) {
+  return muted ? (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.85"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <line x1="22.5" y1="8.5" x2="15.5" y2="15.5" strokeWidth="2.0" />
+      <line x1="15.5" y1="8.5" x2="22.5" y2="15.5" strokeWidth="2.0" />
+    </svg>
+  ) : (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
       <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
       <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-    </svg>
-  );
-}
-
-/** Locked Mute Icon #2: Speaker + Small Cross (White in Dark, Black in Light — no red) */
-function MuteIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-      <line x1="21" y1="10" x2="17" y2="14" />
-      <line x1="17" y1="10" x2="21" y2="14" />
     </svg>
   );
 }
@@ -47,7 +63,10 @@ function GlobeIcon() {
 }
 
 /**
- * Final TopBar: Floating Pill (#1) colors & borders with ZERO glow
+ * Final Locked TopBar:
+ * - Logo #1 (Classic 5-Bar Equalizer)
+ * - Subtitle #8 (White -> Emerald -> White Shimmer)
+ * - Sound Icon #1 (larger X on mute), Dark/Light #6 blur morph, EN/ID #7 scale pulse
  */
 export function TopBar() {
   const {
@@ -63,6 +82,16 @@ export function TopBar() {
 
   const isDark = theme === 'dark';
   const langLabel = lang === 'en' ? 'EN' : 'ID';
+
+  // Locked Subtitle #8: White -> Emerald -> White Shimmer
+  const subtitleStyle = {
+    backgroundImage: isDark
+      ? 'linear-gradient(90deg, #FFFFFF 0%, #6EE7B7 50%, #FFFFFF 100%)'
+      : 'linear-gradient(90deg, #0F172A 0%, #059669 50%, #0F172A 100%)',
+    WebkitBackgroundClip: 'text',
+    backgroundClip: 'text',
+    color: 'transparent',
+  };
 
   const iconBtnClass =
     'tb-hover-5 h-8 shrink-0 rounded-full border border-light-hairline dark:border-mint-flat/40 bg-light-elevated dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
@@ -83,19 +112,20 @@ export function TopBar() {
           </button>
         </div>
 
-        {/* Center: MOODIO + Adaptive Gradient Subtitle */}
+        {/* Center: MOODIO + Locked Subtitle #8 */}
         <div className="flex flex-col items-center justify-center text-center min-w-0">
           <span className="font-display text-[15px] font-bold text-black dark:text-white tracking-[0.2em] uppercase leading-none">
             MOODIO
           </span>
           <span
-            className="topbar-subtitle hidden md:inline font-mono text-[10px] font-semibold uppercase tracking-[0.16em] mt-1 truncate max-w-full"
+            className="hidden md:inline font-mono text-[10px] font-semibold uppercase tracking-[0.16em] mt-1 truncate max-w-full"
+            style={subtitleStyle}
           >
             {t.brandSubtitle}
           </span>
         </div>
 
-        {/* Right: Sound -> Dark/Light -> ID/EN (Zero Glow) */}
+        {/* Right: Sound -> Dark/Light -> ID/EN */}
         <div className="flex items-center justify-end gap-1.5 sm:gap-2">
           <button
             type="button"
@@ -104,7 +134,7 @@ export function TopBar() {
             title={isMuted ? t.topbar.unmute : t.topbar.mute}
             className={`w-8 ${iconBtnClass}`}
           >
-            {isMuted ? <MuteIcon /> : <SoundActiveIcon />}
+            <SoundIcon muted={isMuted} />
           </button>
 
           <button

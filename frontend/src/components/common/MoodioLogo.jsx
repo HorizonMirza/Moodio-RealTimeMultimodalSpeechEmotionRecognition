@@ -1,7 +1,11 @@
 import React from 'react';
 
+/**
+ * Locked Moodio Logo (#1 Classic 5-Bar Equalizer)
+ */
 export function MoodioLogo({ size = 20, useCurrentColor = false }) {
   const fill = useCurrentColor ? 'currentColor' : 'rgb(var(--m-accent))';
+
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <rect x="2" y="9" width="2.5" height="6" fill={fill} />

@@ -170,79 +170,85 @@ export function LiveStreamPanel() {
         </div>
       </div>
 
-      {/* 3. Fixed AUDIO CONFIGURATION Card (0.5s / 1.0s / 2.0s / 3.0s / 4.0s) */}
+      {/* 3. Fixed AUDIO CONFIGURATION Card — Unified Split Header Monitor matching all other cards */}
       <div
-        className={`shrink-0 rounded-2xl ${surface} p-3 flex flex-col gap-2 overflow-hidden`}
-        style={{
-          borderRadius: '10px',
-          borderLeftWidth: '3px',
-          borderLeftColor: 'var(--p-accent)',
-        }}
+        className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
+        style={{ borderRadius: '10px' }}
       >
-        <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
-          {t.left.audioConfig}
-        </span>
-
         <div
-          className="grid grid-cols-5 gap-1 p-1 rounded-xl border"
-          style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
+          className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+          style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
         >
-          {WINDOW_OPTIONS.map((opt) => (
+          <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+            {t.left.audioConfig}
+          </span>
+        </div>
+
+        <div className="p-2.5">
+          <div
+            className="grid grid-cols-5 gap-1 p-1 rounded-xl border"
+            style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
+          >
+            {WINDOW_OPTIONS.map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setSettings((p) => ({ ...p, slidingWindow: opt }))}
+                className={`py-1.5 rounded-lg font-mono text-[10.5px] cursor-pointer transition-colors ${
+                  settings.slidingWindow === opt
+                    ? 'bg-mint-flat text-black font-bold'
+                    : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
+                }`}
+              >
+                {opt}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* 4. Fixed TRANSCRIPT MODE Card — Unified Split Header Monitor matching all other cards */}
+      <div
+        className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
+        style={{ borderRadius: '10px' }}
+      >
+        <div
+          className="px-3.5 py-2 border-b flex items-center justify-between shrink-0"
+          style={{ borderColor: 'var(--p-border)', backgroundColor: 'var(--p-inner)' }}
+        >
+          <span className="font-mono text-[10px] font-semibold text-black dark:text-white uppercase tracking-wider">
+            {t.left.transcriptMode}
+          </span>
+        </div>
+
+        <div className="p-2.5">
+          <div
+            className="grid grid-cols-2 gap-1 p-1 rounded-xl border"
+            style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
+          >
             <button
-              key={opt}
               type="button"
-              onClick={() => setSettings((p) => ({ ...p, slidingWindow: opt }))}
-              className={`py-1.5 rounded-lg font-mono text-[10.5px] cursor-pointer transition-colors ${
-                settings.slidingWindow === opt
+              onClick={() => setSettings((p) => ({ ...p, detectionMode: 'interval' }))}
+              className={`py-1.5 rounded-lg font-mono text-[10.5px] uppercase cursor-pointer transition-colors ${
+                settings.detectionMode === 'interval'
                   ? 'bg-mint-flat text-black font-bold'
                   : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
               }`}
             >
-              {opt}
+              {t.left.modeInterval}
             </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. Fixed TRANSCRIPT MODE Card (INTERVAL vs PER SENTENCE) */}
-      <div
-        className={`shrink-0 rounded-2xl ${surface} p-3 flex flex-col gap-2 overflow-hidden`}
-        style={{
-          borderRadius: '10px',
-          borderLeftWidth: '3px',
-          borderLeftColor: 'var(--p-accent)',
-        }}
-      >
-        <span className="font-mono text-[11px] font-semibold text-black dark:text-white uppercase tracking-[0.16em]">
-          {t.left.transcriptMode}
-        </span>
-
-        <div
-          className="grid grid-cols-2 gap-1 p-1 rounded-xl border"
-          style={{ backgroundColor: 'var(--p-inner)', borderColor: 'var(--p-border)' }}
-        >
-          <button
-            type="button"
-            onClick={() => setSettings((p) => ({ ...p, detectionMode: 'interval' }))}
-            className={`py-1.5 rounded-lg font-mono text-[10.5px] uppercase cursor-pointer transition-colors ${
-              settings.detectionMode === 'interval'
-                ? 'bg-mint-flat text-black font-bold'
-                : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
-            }`}
-          >
-            {t.left.modeInterval}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettings((p) => ({ ...p, detectionMode: 'utterance' }))}
-            className={`py-1.5 rounded-lg font-mono text-[10.5px] uppercase cursor-pointer transition-colors ${
-              settings.detectionMode === 'utterance'
-                ? 'bg-mint-flat text-black font-bold'
-                : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
-            }`}
-          >
-            {t.left.modeUtterance}
-          </button>
+            <button
+              type="button"
+              onClick={() => setSettings((p) => ({ ...p, detectionMode: 'utterance' }))}
+              className={`py-1.5 rounded-lg font-mono text-[10.5px] uppercase cursor-pointer transition-colors ${
+                settings.detectionMode === 'utterance'
+                  ? 'bg-mint-flat text-black font-bold'
+                  : 'text-light-text-muted dark:text-dark-text-muted hover:text-black dark:hover:text-white'
+              }`}
+            >
+              {t.left.modeUtterance}
+            </button>
+          </div>
         </div>
       </div>
 
