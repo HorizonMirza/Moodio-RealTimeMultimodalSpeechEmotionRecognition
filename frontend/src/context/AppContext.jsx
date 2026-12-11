@@ -1,32 +1,16 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { translations } from '../i18n/translations';
+import { LIVE_SIMULATION_SCRIPT } from '../data/mockSession';
 import {
-  AUDIO_DEVICES,
-  DEFAULT_SAMPLE_FILE,
-  LIVE_SIMULATION_SCRIPT,
-  OFFLINE_BATCH_SEGMENTS,
-} from '../data/mockSession';
+  ACCENT_THEME_VARS,
+  DARK_MODE_VARS,
+  LIGHT_MODE_VARS,
+  NUM_FONT_FAMILY,
+  RIM_STYLE,
+  UI_FONT_FAMILY,
+} from '../data/themeConfig';
 import { playButtonSound } from '../utils/soundEngine';
-import { GREEN_THEMES } from '../data/greenThemes';
-import { FONT_PRESETS } from '../data/styleDemos';
-import { COLOR_PALETTES } from '../data/colorPalettes';
-import { APP_WELCOME_MATCH_DEMOS } from '../data/appWelcomeMatchDemos';
 import { MoodioAudioStreamClient, fetchBackendHealth } from '../utils/audioStreamClient';
-
-// Locked Light Mode Theme #4: Cool Slate Mist
-const LOCKED_LIGHT_MODE = {
-  canvas: '#E8EEF4',
-  card: '#FFFFFF',
-  cardBg: '#FFFFFF',
-  cardShadow: '0 2px 6px -2px rgba(15,23,42,0.08)',
-  inner: '#F1F5F9',
-  border: '#CBD5E1',
-  text: '#0F172A',
-  muted: '#475569',
-  accent: '#059669',
-  accentSoft: 'rgba(5,150,105,0.11)',
-  accentText: '#FFFFFF',
-};
 
 const AppContext = createContext(null);
 
@@ -34,52 +18,29 @@ const INITIAL_COUNTERS = { Happy: 0, Sad: 0, Angry: 0, Neutral: 0 };
 const INITIAL_PROBS = { Happy: 0, Sad: 0, Angry: 0, Neutral: 0 };
 
 function formatNowTime() {
-  const d = new Date();
-  return d.toTimeString().slice(0, 8);
+  return new Date().toTimeString().slice(0, 8);
 }
 
 function getInitialScreenFromUrl() {
   if (typeof window === 'undefined') return 'welcome';
   const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/';
-  if (path === '/' || path === '/welcome') {
-    return 'welcome';
-  }
-  if (path === '/app') {
-    return 'dashboard';
-  }
+  if (path === '/' || path === '/welcome') return 'welcome';
+  if (path === '/app') return 'dashboard';
   return 'not_found';
 }
 
 export function AppProvider({ children }) {
-  const [screen, setScreenState] = useState(getInitialScreenFromUrl); // 'welcome' | 'initializing' | 'dashboard'
-  const [mode, setMode] = useState('live'); // 'live' | 'offline'
+  const [screen, setScreenState] = useState(getInitialScreenFromUrl); // 'welcome' | 'dashboard' | 'not_found'
   const [theme, setTheme] = useState('dark'); // 'dark' | 'light'
-  const [greenThemeId, setGreenThemeId] = useState(2); // Locked to #2 Electric Jade Luxe
-  const [paletteId, setPaletteId] = useState(9); // Locked to #9 Neutral Carbon & Pure Off-White
-  const [appWelcomeMatchId, setAppWelcomeMatchId] = useState(2); // Locked to #2 Soft Welcome Match
-  const [rimStyle, setRimStyle] = useState(4); // Locked to #4 Deep Obsidian Subtle Rim
-  const [fontPresetId, setFontPresetId] = useState(10); // Locked to #10 DM Sans
-  const [activeTransition, setActiveTransition] = useState(null);
-  const [switchBodyClass, setSwitchBodyClass] = useState('');
   const [lang, setLang] = useState('en'); // 'en' | 'id'
   const [isMuted, setIsMuted] = useState(false);
-  const [soundPreset, setSoundPreset] = useState(1);
+  const [activeTransition, setActiveTransition] = useState(null);
+  const [switchBodyClass, setSwitchBodyClass] = useState('');
 
-  // Live session state
+  // Live session & backend state
   const [liveStatus, setLiveStatus] = useState('idle'); // 'idle' | 'recording'
   const [engineMode, setEngineMode] = useState('demo_fallback'); // 'live_model' | 'demo_fallback'
   const [backendHealth, setBackendHealth] = useState(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-
-  // Offline upload state
-  const [offlineStatus, setOfflineStatus] = useState('ready'); // 'empty' | 'ready' | 'processing' | 'done'
-  const [selectedFile, setSelectedFile] = useState(DEFAULT_SAMPLE_FILE);
-  const [batchProgress, setBatchProgress] = useState({
-    percent: 0,
-    currentSegment: 0,
-    totalSegments: OFFLINE_BATCH_SEGMENTS.length,
-    etaSeconds: 0,
-  });
 
   // Telemetry & inference display state (4 emotions: Happy, Sad, Angry, Neutral)
   const [currentEmotion, setCurrentEmotion] = useState({
@@ -91,26 +52,22 @@ export function AppProvider({ children }) {
   const [eventLogs, setEventLogs] = useState([]);
   const [counters, setCounters] = useState(INITIAL_COUNTERS);
 
-  // Settings
+  // Real-time stream configuration
   const [settings, setSettings] = useState({
-    audioInput: AUDIO_DEVICES[0],
     detectionMode: 'interval', // 'interval' | 'utterance'
     slidingWindow: '2.0s',
     confidenceThreshold: 0.0,
-    csDummyAutoResponse: true,
   });
 
   // Modals
-  const [activeModal, setActiveModal] = useState(null); // null | 'settings' | 'summary' | 'mic_error'
-  const [sessionId, setSessionId] = useState('SES-2026-041');
+  const [activeModal, setActiveModal] = useState(null); // null | 'mic_error'
 
   const liveScriptIndexRef = useRef(0);
-  const batchTimerRef = useRef(null);
   const streamClientRef = useRef(null);
   const lastLiveTranscriptRef = useRef('');
   const isStartingMicRef = useRef(false);
 
-  // Check backend health once on startup
+  // Check backend health once on startup & stop stream cleanly on unmount
   useEffect(() => {
     let active = true;
     fetchBackendHealth().then((info) => {
@@ -161,63 +118,49 @@ export function AppProvider({ children }) {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Sync browser tab title & stop active mic stream when navigating away from dashboard
+  // Sync browser tab title & stop active mic stream when leaving dashboard
   useEffect(() => {
     if (screen === 'welcome') document.title = 'Moodio - Welcome';
     else if (screen === 'dashboard') document.title = 'Moodio - App';
     else document.title = 'Moodio - 404 Not Found';
 
-    if (screen !== 'dashboard' && streamClientRef.current) {
-      streamClientRef.current.stop();
-      streamClientRef.current = null;
-      isStartingMicRef.current = false;
-      setLiveStatus('idle');
-    } else if (screen !== 'dashboard') {
+    if (screen !== 'dashboard') {
+      if (streamClientRef.current) {
+        streamClientRef.current.stop();
+        streamClientRef.current = null;
+      }
       isStartingMicRef.current = false;
       setLiveStatus('idle');
     }
   }, [screen]);
 
-  // Global button click sound across the entire application
+  // Global tactile click sound for UI buttons
   useEffect(() => {
     const handleGlobalClick = (e) => {
       if (isMuted) return;
       const btn = e.target?.closest?.('button');
       if (!btn || btn.disabled) return;
       if (btn.dataset.skipGlobalSound === 'true') return;
-      playButtonSound(soundPreset);
+      playButtonSound();
     };
     document.addEventListener('click', handleGlobalClick, true);
     return () => document.removeEventListener('click', handleGlobalClick, true);
-  }, [soundPreset, isMuted]);
+  }, [isMuted]);
 
-  // Sync glossy green CSS variables across the entire app
+  // Apply locked design tokens & fonts once on mount
   useEffect(() => {
-    const active = GREEN_THEMES.find((g) => g.id === greenThemeId) || GREEN_THEMES[0];
     const root = document.documentElement;
-    Object.entries(active.vars).forEach(([key, val]) => {
+    Object.entries(ACCENT_THEME_VARS).forEach(([key, val]) => {
       root.style.setProperty(key, val);
     });
-  }, [greenThemeId]);
+    root.setAttribute('data-rim-style', RIM_STYLE);
+    root.style.setProperty('--m-font-ui', UI_FONT_FAMILY);
+    root.style.setProperty('--m-font-num', NUM_FONT_FAMILY);
+  }, []);
 
-  // Sync glossy rim-light style attribute across the entire app
+  // Sync Dark / Light mode CSS variables and <html> class
   useEffect(() => {
-    document.documentElement.setAttribute('data-rim-style', String(rimStyle));
-  }, [rimStyle]);
-
-  // Sync selected UI font (DM Sans) & Locked Number Font #7 (Sora)
-  useEffect(() => {
-    const preset = FONT_PRESETS.find((f) => f.id === fontPresetId) || FONT_PRESETS[0];
-    document.documentElement.style.setProperty('--m-font-ui', preset.family);
-    document.documentElement.style.setProperty('--m-font-num', '"Sora", sans-serif');
-  }, [fontPresetId]);
-
-  // Sync Welcome-Matched Dark Mode + Locked Light Mode #4 (Cool Slate Mist) CSS variables
-  useEffect(() => {
-    const pal =
-      APP_WELCOME_MATCH_DEMOS.find((p) => p.id === appWelcomeMatchId) ||
-      APP_WELCOME_MATCH_DEMOS[0];
-    const modeVars = theme === 'dark' ? pal.dark : LOCKED_LIGHT_MODE;
+    const modeVars = theme === 'dark' ? DARK_MODE_VARS : LIGHT_MODE_VARS;
     const root = document.documentElement;
     root.style.setProperty('--p-canvas', modeVars.canvas);
     root.style.setProperty('--p-card', modeVars.card);
@@ -230,23 +173,16 @@ export function AppProvider({ children }) {
     root.style.setProperty('--p-accent', modeVars.accent);
     root.style.setProperty('--p-accent-soft', modeVars.accentSoft);
     root.style.setProperty('--p-accent-text', modeVars.accentText);
-  }, [appWelcomeMatchId, paletteId, theme]);
 
-  // Sync dark class on <html>
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    if (theme === 'dark') root.classList.add('dark');
+    else root.classList.remove('dark');
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   const toggleLang = () => setLang((prev) => (prev === 'en' ? 'id' : 'en'));
   const toggleMute = () => setIsMuted((prev) => !prev);
 
-  // Dark <-> Light: Locked to #6 Frosted Glass Blur Morph
+  // Dark <-> Light: Frosted Glass Blur Morph
   const switchThemeWithTransition = () => {
     setSwitchBodyClass('');
     requestAnimationFrame(() => setSwitchBodyClass('sw-blur-body'));
@@ -254,7 +190,7 @@ export function AppProvider({ children }) {
     setTimeout(() => setSwitchBodyClass(''), 560);
   };
 
-  // EN <-> ID: Locked to #7 Subtle Scale Pulse
+  // EN <-> ID: Subtle Scale Pulse
   const switchLangWithTransition = () => {
     setSwitchBodyClass('');
     requestAnimationFrame(() => setSwitchBodyClass('sw-scale-body'));
@@ -262,16 +198,7 @@ export function AppProvider({ children }) {
     setTimeout(() => setSwitchBodyClass(''), 500);
   };
 
-  // Live timer
-  useEffect(() => {
-    if (liveStatus !== 'recording') return undefined;
-    const id = setInterval(() => {
-      setElapsedSeconds((s) => s + 1);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [liveStatus]);
-
-  // Push updated detectionMode / slidingWindow to active WebSocket stream when running live model
+  // Push updated detectionMode / slidingWindow to active WebSocket stream
   useEffect(() => {
     if (liveStatus === 'recording' && engineMode === 'live_model' && streamClientRef.current) {
       const parsedSec = parseFloat(settings.slidingWindow);
@@ -282,7 +209,7 @@ export function AppProvider({ children }) {
     }
   }, [liveStatus, engineMode, settings.detectionMode, settings.slidingWindow]);
 
-  // Live mock inference stream (runs ONLY when backend/.pth is unavailable — automatic demo fallback)
+  // Automatic demo fallback stream (runs ONLY when live backend is unavailable)
   useEffect(() => {
     if (liveStatus !== 'recording' || engineMode === 'live_model') return undefined;
 
@@ -348,42 +275,13 @@ export function AppProvider({ children }) {
       clearTimeout(initialTimeout);
       clearInterval(intervalId);
     };
-  }, [liveStatus, engineMode, settings.detectionMode, settings.slidingWindow, settings.confidenceThreshold, settings.csDummyAutoResponse]);
-
-  const resetSession = () => {
-    streamClientRef.current?.stop();
-    streamClientRef.current = null;
-    lastLiveTranscriptRef.current = '';
-    setLiveStatus('idle');
-    if (batchTimerRef.current) {
-      clearInterval(batchTimerRef.current);
-      batchTimerRef.current = null;
-    }
-    if (offlineStatus === 'processing') {
-      setOfflineStatus(selectedFile ? 'ready' : 'empty');
-    }
-    setElapsedSeconds(0);
-    liveScriptIndexRef.current = 0;
-    setCurrentEmotion({ label: null, confidence: 0, probabilities: INITIAL_PROBS });
-    setTranscripts([]);
-    setEventLogs([]);
-    setCounters(INITIAL_COUNTERS);
-    setBatchProgress({
-      percent: 0,
-      currentSegment: 0,
-      totalSegments: OFFLINE_BATCH_SEGMENTS.length,
-      etaSeconds: 0,
-    });
-    const randomCode = String(Math.floor(100 + Math.random() * 899));
-    setSessionId(`SES-2026-${randomCode}`);
-  };
+  }, [liveStatus, engineMode, settings.detectionMode, settings.slidingWindow, settings.confidenceThreshold]);
 
   const startLiveRecording = async () => {
     if (isStartingMicRef.current) return;
     isStartingMicRef.current = true;
 
     try {
-      setMode('live');
       streamClientRef.current?.stop();
       streamClientRef.current = null;
       lastLiveTranscriptRef.current = '';
@@ -408,10 +306,7 @@ export function AppProvider({ children }) {
               probabilities: pred.probabilities || INITIAL_PROBS,
             });
 
-            // If backend sent an interval-only emotion update during SENTENCE mode, do not log transcript yet
-            if (pred.log_transcript === false) {
-              return;
-            }
+            if (pred.log_transcript === false) return;
 
             const cleanText = String(pred.transcript || '').trim();
             const isDuplicateText =
@@ -471,7 +366,6 @@ export function AppProvider({ children }) {
             setLiveStatus('idle');
             return;
           }
-          // WebSocket dropped — fall back gracefully to demo mode
         }
       }
 
@@ -488,129 +382,14 @@ export function AppProvider({ children }) {
     setLiveStatus('idle');
   };
 
-  const handleSelectFile = (fileObj) => {
-    if (!fileObj) {
-      setSelectedFile(null);
-      setOfflineStatus('empty');
-      return;
-    }
-    const sizeMb = fileObj.size
-      ? `${(fileObj.size / (1024 * 1024)).toFixed(1)} MB`
-      : fileObj.sizeLabel || '4.2 MB';
-    setSelectedFile({
-      name: fileObj.name,
-      sizeLabel: sizeMb,
-      sampleRate: fileObj.sampleRate || '16kHz',
-      channels: fileObj.channels || 'MONO',
-    });
-    setOfflineStatus('ready');
-  };
-
-  const startOfflineBatch = () => {
-    if (!selectedFile) return;
-    setLiveStatus('idle');
-    setTranscripts([]);
-    setEventLogs([]);
-    setCounters(INITIAL_COUNTERS);
-    setOfflineStatus('processing');
-
-    const total = OFFLINE_BATCH_SEGMENTS.length;
-    let step = 0;
-    setBatchProgress({
-      percent: 8,
-      currentSegment: 0,
-      totalSegments: total,
-      etaSeconds: total * 2,
-    });
-
-    if (batchTimerRef.current) clearInterval(batchTimerRef.current);
-
-    batchTimerRef.current = setInterval(() => {
-      if (step >= total) {
-        clearInterval(batchTimerRef.current);
-        batchTimerRef.current = null;
-        setOfflineStatus('done');
-        setBatchProgress({
-          percent: 100,
-          currentSegment: total,
-          totalSegments: total,
-          etaSeconds: 0,
-        });
-        return;
-      }
-
-      const seg = OFFLINE_BATCH_SEGMENTS[step];
-      step += 1;
-      const pct = Math.round((step / total) * 100);
-
-      setBatchProgress({
-        percent: pct,
-        currentSegment: step,
-        totalSegments: total,
-        etaSeconds: Math.max(0, (total - step) * 2),
-      });
-
-      setCurrentEmotion({
-        label: seg.emotion,
-        confidence: seg.confidence,
-        probabilities: seg.probabilities,
-      });
-
-      const segId = `offline-${step}-${Date.now()}`;
-      setTranscripts((prev) => [
-        {
-          id: segId,
-          timestamp: seg.time,
-          speaker: `SEGMENT ${String(step).padStart(2, '0')}`,
-          emotion: seg.emotion,
-          confidence: seg.confidence,
-          text: seg.text,
-        },
-        ...prev,
-      ]);
-
-      if (seg.confidence >= settings.confidenceThreshold) {
-        setCounters((prev) => ({
-          ...prev,
-          [seg.emotion]: prev[seg.emotion] + 1,
-        }));
-        setEventLogs((prev) => [
-          {
-            id: segId,
-            timestamp: seg.time,
-            source: seg.source,
-            emotion: seg.emotion,
-            confidence: seg.confidence,
-            transcript: seg.text,
-          },
-          ...prev,
-        ]);
-      }
-    }, 1100);
-  };
-
-  const cancelOfflineBatch = () => {
-    if (batchTimerRef.current) {
-      clearInterval(batchTimerRef.current);
-      batchTimerRef.current = null;
-    }
-    setOfflineStatus(selectedFile ? 'ready' : 'empty');
-  };
-
   const navigateWithTransition = (targetScreen) => {
-    // Locked to #15 Cinema Letterbox Bars (slow, 1300ms) for both Welcome <-> App
     setActiveTransition({ variant: 15, key: Date.now() });
-    setTimeout(() => {
-      setScreen(targetScreen);
-    }, 580);
-    setTimeout(() => {
-      setActiveTransition(null);
-    }, 1340);
+    setTimeout(() => setScreen(targetScreen), 580);
+    setTimeout(() => setActiveTransition(null), 1340);
   };
 
-  const enterDashboard = (targetMode = 'live', clickEvent = null) => {
-    setMode(targetMode);
-    navigateWithTransition('dashboard', clickEvent);
+  const enterDashboard = () => {
+    navigateWithTransition('dashboard');
   };
 
   const value = useMemo(
@@ -623,38 +402,17 @@ export function AppProvider({ children }) {
       toggleTheme,
       switchThemeWithTransition,
       switchBodyClass,
-      greenThemeId,
-      setGreenThemeId,
-      paletteId,
-      setPaletteId,
-      appWelcomeMatchId,
-      setAppWelcomeMatchId,
-      rimStyle,
-      setRimStyle,
-      fontPresetId,
-      setFontPresetId,
       activeTransition,
       navigateWithTransition,
       screen,
       setScreen,
-      mode,
-      setMode,
       isMuted,
       toggleMute,
-      soundPreset,
-      setSoundPreset,
       liveStatus,
       engineMode,
       backendHealth,
-      elapsedSeconds,
       startLiveRecording,
       stopLiveRecording,
-      offlineStatus,
-      selectedFile,
-      handleSelectFile,
-      batchProgress,
-      startOfflineBatch,
-      cancelOfflineBatch,
       currentEmotion,
       transcripts,
       eventLogs,
@@ -663,38 +421,24 @@ export function AppProvider({ children }) {
       setSettings,
       activeModal,
       setActiveModal,
-      sessionId,
-      resetSession,
       enterDashboard,
     }),
     [
       lang,
       theme,
       switchBodyClass,
-      greenThemeId,
-      paletteId,
-      appWelcomeMatchId,
-      rimStyle,
-      fontPresetId,
       activeTransition,
       screen,
-      mode,
       isMuted,
-      soundPreset,
       liveStatus,
       engineMode,
       backendHealth,
-      elapsedSeconds,
-      offlineStatus,
-      selectedFile,
-      batchProgress,
       currentEmotion,
       transcripts,
       eventLogs,
       counters,
       settings,
       activeModal,
-      sessionId,
     ]
   );
 

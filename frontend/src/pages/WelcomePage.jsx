@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { WelcomeBackground } from '../components/welcome/WelcomeBackgrounds';
-import { WelcomeCard } from '../components/welcome/WelcomeCardVariants';
+import { WelcomeBackground } from '../components/welcome/WelcomeBackground';
+import { WelcomeCard } from '../components/welcome/WelcomeCard';
 
 export function WelcomePage() {
   const { enterDashboard } = useApp();
@@ -11,7 +11,7 @@ export function WelcomePage() {
       <WelcomeBackground />
 
       <main className="relative z-10 w-full flex items-center justify-center">
-        <WelcomeCard onStart={() => enterDashboard('live')} />
+        <WelcomeCard onStart={enterDashboard} />
       </main>
     </div>
   );

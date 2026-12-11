@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { WelcomeBackground } from '../components/welcome/WelcomeBackgrounds';
+import { WelcomeBackground } from '../components/welcome/WelcomeBackground';
 import { MoodioLogo } from '../components/common/MoodioLogo';
 
 export function NotFoundPage() {

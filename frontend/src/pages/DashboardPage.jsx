@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { TopBar } from '../components/layout/TopBar';
-import { UnifiedDashboardLayout } from '../components/dashboard/UnifiedDashboardDemos';
+import { UnifiedDashboardLayout } from '../components/dashboard/DashboardLayout';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
 /**
