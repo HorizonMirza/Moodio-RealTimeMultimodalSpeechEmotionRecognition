@@ -154,9 +154,12 @@ export function LiveStreamPanel() {
 
         <div className="flex-1 min-h-0 relative flex items-center justify-center overflow-hidden">
           {isRecording ? (
-            <img
-              src="/cs-agent-dummy.svg"
-              alt="Customer Service Agent Feed"
+            <video
+              src="/cs-agent-cow.webm"
+              autoPlay
+              loop
+              muted
+              playsInline
               className="w-full h-full object-cover"
             />
           ) : (
