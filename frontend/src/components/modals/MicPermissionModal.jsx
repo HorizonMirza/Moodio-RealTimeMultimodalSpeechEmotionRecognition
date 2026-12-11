@@ -2,30 +2,30 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 
 export function MicPermissionModal() {
-  const { t, toggleTheme, setActiveModal, setMode, startLiveRecording } = useApp();
+  const { t, theme, switchThemeWithTransition, setActiveModal, startLiveRecording } = useApp();
+  const isDark = theme === 'dark';
 
   const handleRetry = () => {
     setActiveModal(null);
     startLiveRecording();
   };
 
-  const handleSwitchOffline = () => {
-    setActiveModal(null);
-    setMode('offline');
-  };
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-xl bg-black/80">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-gutter-xl bg-black/75">
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="mic-error-title"
         aria-describedby="mic-error-body"
-        className="bg-light-surface dark:bg-dark-surface border border-light-hairline dark:border-dark-hairline rounded w-full max-w-xl p-section flex flex-col gap-gutter-xl"
+        className="bg-light-surface dark:bg-dark-surface border rounded-xl w-full max-w-xl p-6 sm:p-section flex flex-col gap-gutter-xl"
+        style={{ borderColor: 'var(--p-border)' }}
       >
-        <header className="flex items-center justify-between gap-gutter-md border-b border-light-hairline dark:border-dark-hairline pb-gutter-lg">
+        <header
+          className="flex items-center justify-between gap-gutter-md border-b pb-gutter-lg"
+          style={{ borderColor: 'var(--p-border)' }}
+        >
           <div className="flex items-center gap-gutter-md">
-            <div className="w-12 h-12 rounded bg-light-canvas dark:bg-dark-canvas border border-light-alert dark:border-dark-alert flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-lg bg-light-canvas dark:bg-dark-canvas border border-light-alert dark:border-dark-alert flex items-center justify-center shrink-0">
               <span
                 className="material-symbols-outlined text-light-alert dark:text-dark-alert text-headline-lg"
                 aria-hidden="true"
@@ -49,9 +49,10 @@ export function MicPermissionModal() {
           <div className="flex items-center gap-gutter-xs">
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle Light/Dark Mode"
-              className="w-8 h-8 inline-flex items-center justify-center rounded border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary cursor-pointer"
+              onClick={switchThemeWithTransition}
+              aria-label={isDark ? t.topbar.switchLight : t.topbar.switchDark}
+              className="w-8 h-8 inline-flex items-center justify-center rounded-md border bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary cursor-pointer"
+              style={{ borderColor: 'var(--p-border)' }}
             >
               <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
                 contrast
@@ -60,8 +61,9 @@ export function MicPermissionModal() {
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              aria-label="Close alert"
-              className="w-8 h-8 inline-flex items-center justify-center rounded border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-light-text-muted dark:text-dark-text-muted cursor-pointer"
+              aria-label={t.micError.close}
+              className="w-8 h-8 inline-flex items-center justify-center rounded-md border bg-light-canvas dark:bg-dark-canvas text-light-text-muted dark:text-dark-text-muted cursor-pointer"
+              style={{ borderColor: 'var(--p-border)' }}
             >
               <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
                 close
@@ -70,7 +72,7 @@ export function MicPermissionModal() {
           </div>
         </header>
 
-        <div id="mic-error-body" className="flex flex-col gap-gutter-md">
+        <div id="mic-error-body" className="flex flex-col gap-gutter-sm">
           <p className="font-body text-body-md text-light-text-primary dark:text-dark-text-primary">
             {t.micError.bodyPrimary}
           </p>
@@ -79,18 +81,22 @@ export function MicPermissionModal() {
           </p>
         </div>
 
-        <footer className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-gutter-sm pt-gutter-md border-t border-light-hairline dark:border-dark-hairline">
+        <footer
+          className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-gutter-sm pt-gutter-md border-t"
+          style={{ borderColor: 'var(--p-border)' }}
+        >
           <button
             type="button"
             onClick={() => setActiveModal(null)}
-            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary cursor-pointer"
+            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-md border bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary cursor-pointer"
+            style={{ borderColor: 'var(--p-border)' }}
           >
             <span className="font-label text-label-lg uppercase">{t.settings.cancel}</span>
           </button>
           <button
             type="button"
             onClick={handleRetry}
-            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded border border-mint-flat bg-mint-flat text-on-mint-flat cursor-pointer"
+            className="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-md border border-mint-flat bg-mint-flat text-on-mint-flat font-bold cursor-pointer"
           >
             <span className="material-symbols-outlined text-title-sm" aria-hidden="true">
               refresh

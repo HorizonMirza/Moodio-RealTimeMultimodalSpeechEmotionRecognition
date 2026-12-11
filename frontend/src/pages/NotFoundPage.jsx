@@ -9,7 +9,7 @@ export function NotFoundPage() {
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/404';
 
   return (
-    <div className="relative h-screen max-h-screen w-full overflow-hidden flex items-center justify-center p-6">
+    <div className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto flex items-center justify-center p-6">
       <WelcomeBackground />
 
       <main className="relative z-10 w-full max-w-lg flex items-center justify-center">
@@ -83,7 +83,7 @@ export function NotFoundPage() {
               style={{ color: isDark ? '#9BAFA7' : '#4C645A' }}
             >
               {t.notFound.descPrefix}{' '}
-              <code className="font-mono px-1.5 py-0.5 rounded bg-black/20">{currentPath}</code>{' '}
+              <code className="font-mono px-1.5 py-0.5 rounded bg-black/10 dark:bg-white/10">{currentPath}</code>{' '}
               {t.notFound.descSuffix}
             </p>
 

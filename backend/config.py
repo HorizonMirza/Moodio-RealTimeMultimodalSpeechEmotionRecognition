@@ -48,8 +48,9 @@ def discover_checkpoint_path() -> Path | None:
 
 @dataclass(frozen=True)
 class BackendSettings:
-    host: str = os.getenv("MOODIO_HOST", "127.0.0.1")
-    port: int = int(os.getenv("MOODIO_PORT", "8008"))
+    host: str = os.getenv("MOODIO_HOST") or ("0.0.0.0" if os.getenv("PORT") else "127.0.0.1")
+    port: int = int(os.getenv("MOODIO_PORT") or os.getenv("PORT") or "8008")
+    cors_origins: str = os.getenv("MOODIO_CORS_ORIGINS", "*")
     device: str = os.getenv("MOODIO_DEVICE", "auto")
     feature_precision: str | None = os.getenv("MOODIO_FEATURE_PRECISION") or None
     whisper_precision: str | None = os.getenv("MOODIO_WHISPER_PRECISION") or None

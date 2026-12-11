@@ -47,7 +47,7 @@ function CurrentEmotionCard() {
                   {em}
                 </span>
               </div>
-              <div className="flex-1 h-2.5 rounded-full bg-light-track dark:bg-white/10 overflow-hidden">
+              <div className="flex-1 h-2.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-500 ease-out"
                   style={{ width: `${pct}%`, backgroundColor: ec.color }}

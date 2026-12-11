@@ -44,10 +44,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_cors_origins = [
+    origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()
+] or ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -55,6 +59,11 @@ app.add_middleware(
 
 class ReloadRequest(BaseModel):
     checkpoint_path: str | None = None
+
+
+@app.get("/")
+async def root_status() -> dict[str, Any]:
+    return {"service": "Moodio Real-Time Multimodal SER API", **engine_service.health()}
 
 
 @app.get("/api/health")

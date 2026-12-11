@@ -4,7 +4,7 @@ export const translations = {
     welcome: {
       systemReady: 'SYSTEM READY',
       lead: 'Real-Time Multimodal Speech Emotion Recognition for live customer conversation monitoring.',
-      shortDesc: 'Detecting Happy, Sad, Angry, and Neutral emotions from live voice and recorded calls.',
+      shortDesc: 'Detecting Happy, Sad, Angry, and Neutral emotions from live speech in real time.',
       startBtn: 'START MONITORING',
       sub: 'Detects 4 core emotion classes (Happy, Sad, Angry, Neutral) via acoustic, prosody, and bilingual Indonesian & English streaming ASR fusion.',
       startMonitoring: 'START MONITORING →',
@@ -147,10 +147,10 @@ export const translations = {
     },
     micError: {
       title: 'MICROPHONE ACCESS REQUIRED',
-      bodyPrimary: 'Browser microphone permission was denied or no audio input device was detected. Please allow mic access or switch to Offline Upload mode.',
-      bodySecondary: 'Izin mikrofon browser ditolak atau perangkat audio tidak terdeteksi. Izinkan akses mic atau beralih ke Offline Upload.',
+      bodyPrimary: 'Browser microphone permission was denied or no audio input device was detected.',
+      bodySecondary: 'Please allow microphone access in your browser address bar, connect a microphone, and click Retry.',
       retry: 'RETRY PERMISSION',
-      switchOffline: 'SWITCH TO OFFLINE UPLOAD',
+      close: 'Close alert',
     },
   },
   id: {
@@ -158,7 +158,7 @@ export const translations = {
     welcome: {
       systemReady: 'SISTEM SIAP',
       lead: 'Analisis emosi suara & percakapan pelanggan secara real-time dengan fusi multimodal.',
-      shortDesc: 'Mendeteksi emosi Happy, Sad, Angry, dan Neutral dari suara langsung maupun rekaman panggilan.',
+      shortDesc: 'Mendeteksi emosi Happy, Sad, Angry, dan Neutral dari suara secara real-time.',
       startBtn: 'MULAI MONITORING',
       sub: 'Mendeteksi 4 kategori emosi utama (Happy, Sad, Angry, Neutral) menggunakan fitur akustik, prosodi, dan transkripsi ASR dwibahasa Indonesia & Inggris.',
       startMonitoring: 'MULAI MONITORING →',
@@ -300,11 +300,11 @@ export const translations = {
       downloadCsv: 'UNDUH LAPORAN CSV',
     },
     micError: {
-      title: 'MICROPHONE ACCESS REQUIRED',
-      bodyPrimary: 'Izin mikrofon browser ditolak atau perangkat audio tidak terdeteksi. Izinkan akses mic atau beralih ke Offline Upload.',
-      bodySecondary: 'Browser microphone permission was denied or no audio input device was detected. Please allow mic access or switch to Offline Upload mode.',
+      title: 'IZIN MIKROFON DIPERLUKAN',
+      bodyPrimary: 'Izin mikrofon browser ditolak atau perangkat input audio tidak terdeteksi.',
+      bodySecondary: 'Silakan izinkan akses mikrofon pada bilah alamat browser, pastikan mikrofon terhubung, lalu klik Coba Lagi.',
       retry: 'COBA LAGI',
-      switchOffline: 'PINDAH KE OFFLINE UPLOAD',
+      close: 'Tutup peringatan',
     },
   },
 };

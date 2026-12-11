@@ -21,7 +21,7 @@ function getWsUrl() {
   return `${proto}//${window.location.host}/ws/stream`;
 }
 
-export async function fetchBackendHealth(timeoutMs = 1200) {
+export async function fetchBackendHealth(timeoutMs = 5000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -115,7 +115,7 @@ export class MoodioAudioStreamClient {
       const connectTimeout = setTimeout(() => {
         ws.close();
         reject(new Error('WebSocket connection timeout'));
-      }, 3000);
+      }, 10000);
 
       ws.onopen = () => {
         clearTimeout(connectTimeout);

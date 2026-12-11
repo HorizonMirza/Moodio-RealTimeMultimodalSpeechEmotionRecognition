@@ -94,7 +94,7 @@ export function TopBar() {
   };
 
   const iconBtnClass =
-    'tb-hover-5 h-8 shrink-0 rounded-full border border-light-hairline dark:border-mint-flat/40 bg-light-elevated dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
+    'tb-hover-5 h-8 shrink-0 rounded-full border border-[#CBD5E1] dark:border-mint-flat/40 bg-[#F1F5F9] dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
 
   return (
     <div className="px-3 sm:px-page-margin pt-3 shrink-0">
@@ -104,7 +104,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={() => navigateWithTransition('welcome')}
-            className="tb-hover-5 w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full inline-flex items-center justify-center border border-light-hairline dark:border-dark-hairline bg-light-canvas dark:bg-dark-canvas text-black dark:text-white cursor-pointer transition-all duration-150"
+            className="tb-hover-5 w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full inline-flex items-center justify-center border border-[#CBD5E1] dark:border-dark-hairline bg-[#F1F5F9] dark:bg-dark-canvas text-black dark:text-white cursor-pointer transition-all duration-150"
             title={t.topbar.backWelcome}
             aria-label={t.topbar.backWelcome}
           >
@@ -140,7 +140,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={switchThemeWithTransition}
-            aria-label="Toggle Light/Dark Mode"
+            aria-label={isDark ? t.topbar.switchLight : t.topbar.switchDark}
             title={isDark ? t.topbar.switchLight : t.topbar.switchDark}
             className={`w-8 ${iconBtnClass}`}
           >
@@ -150,7 +150,7 @@ export function TopBar() {
           <button
             type="button"
             onClick={switchLangWithTransition}
-            aria-label="Switch Language"
+            aria-label={t.topbar.switchLang}
             title={t.topbar.switchLang}
             className={`w-8 sm:w-auto sm:px-2.5 sm:gap-1.5 ${iconBtnClass}`}
           >

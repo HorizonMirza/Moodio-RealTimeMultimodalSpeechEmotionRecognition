@@ -108,6 +108,7 @@ export function AppProvider({ children }) {
   const batchTimerRef = useRef(null);
   const streamClientRef = useRef(null);
   const lastLiveTranscriptRef = useRef('');
+  const isStartingMicRef = useRef(false);
 
   // Check backend health once on startup
   useEffect(() => {
@@ -160,11 +161,21 @@ export function AppProvider({ children }) {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Sync browser tab title
+  // Sync browser tab title & stop active mic stream when navigating away from dashboard
   useEffect(() => {
     if (screen === 'welcome') document.title = 'Moodio - Welcome';
     else if (screen === 'dashboard') document.title = 'Moodio - App';
     else document.title = 'Moodio - 404 Not Found';
+
+    if (screen !== 'dashboard' && streamClientRef.current) {
+      streamClientRef.current.stop();
+      streamClientRef.current = null;
+      isStartingMicRef.current = false;
+      setLiveStatus('idle');
+    } else if (screen !== 'dashboard') {
+      isStartingMicRef.current = false;
+      setLiveStatus('idle');
+    }
   }, [screen]);
 
   // Global button click sound across the entire application
@@ -368,100 +379,107 @@ export function AppProvider({ children }) {
   };
 
   const startLiveRecording = async () => {
-    setMode('live');
-    streamClientRef.current?.stop();
-    streamClientRef.current = null;
-    lastLiveTranscriptRef.current = '';
+    if (isStartingMicRef.current) return;
+    isStartingMicRef.current = true;
 
-    const health = await fetchBackendHealth();
-    setBackendHealth(health);
+    try {
+      setMode('live');
+      streamClientRef.current?.stop();
+      streamClientRef.current = null;
+      lastLiveTranscriptRef.current = '';
 
-    if (health?.model_loaded) {
-      const parsedSec = parseFloat(settings.slidingWindow);
-      const slidingSec = Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 1.0;
+      const health = await fetchBackendHealth();
+      setBackendHealth(health);
 
-      const client = new MoodioAudioStreamClient({
-        detectionMode: settings.detectionMode,
-        slidingWindowSec: slidingSec,
-        onPrediction: (pred) => {
-          const timestamp = formatNowTime();
-          const entryId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      if (health?.model_loaded) {
+        const parsedSec = parseFloat(settings.slidingWindow);
+        const slidingSec = Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 2.0;
 
-          setCurrentEmotion({
-            label: pred.label,
-            confidence: pred.confidence,
-            probabilities: pred.probabilities || INITIAL_PROBS,
-          });
+        const client = new MoodioAudioStreamClient({
+          detectionMode: settings.detectionMode,
+          slidingWindowSec: slidingSec,
+          onPrediction: (pred) => {
+            const timestamp = formatNowTime();
+            const entryId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-          // If backend sent an interval-only emotion update during PER SENTENCE mode, do not log transcript yet
-          if (pred.log_transcript === false) {
+            setCurrentEmotion({
+              label: pred.label,
+              confidence: pred.confidence,
+              probabilities: pred.probabilities || INITIAL_PROBS,
+            });
+
+            // If backend sent an interval-only emotion update during SENTENCE mode, do not log transcript yet
+            if (pred.log_transcript === false) {
+              return;
+            }
+
+            const cleanText = String(pred.transcript || '').trim();
+            const isDuplicateText =
+              cleanText && cleanText.toLowerCase() === lastLiveTranscriptRef.current.toLowerCase();
+
+            if (cleanText && !isDuplicateText) {
+              lastLiveTranscriptRef.current = cleanText;
+
+              setTranscripts((prev) => [
+                {
+                  id: entryId,
+                  timestamp,
+                  speaker: 'USER',
+                  emotion: pred.label,
+                  confidence: pred.confidence,
+                  text: cleanText,
+                },
+                ...prev,
+              ]);
+
+              setCounters((prev) => ({
+                ...prev,
+                [pred.label]: (prev[pred.label] || 0) + 1,
+              }));
+
+              setEventLogs((prev) => [
+                {
+                  id: entryId,
+                  timestamp,
+                  source: 'USER',
+                  emotion: pred.label,
+                  confidence: pred.confidence,
+                  transcript: cleanText,
+                },
+                ...prev,
+              ]);
+            }
+          },
+          onError: () => {
+            // Keep session alive; transient silence/ASR notices are non-fatal
+          },
+          onClose: () => {
+            setLiveStatus('idle');
+          },
+        });
+
+        try {
+          await client.start();
+          streamClientRef.current = client;
+          setEngineMode('live_model');
+          setLiveStatus('recording');
+          return;
+        } catch (err) {
+          client.stop();
+          if (err?.code === 'MIC_DENIED' || err?.code === 'MIC_UNAVAILABLE') {
+            setActiveModal('mic_error');
+            setLiveStatus('idle');
             return;
           }
-
-          const cleanText = String(pred.transcript || '').trim();
-          const isDuplicateText =
-            cleanText && cleanText.toLowerCase() === lastLiveTranscriptRef.current.toLowerCase();
-
-          if (cleanText && !isDuplicateText) {
-            lastLiveTranscriptRef.current = cleanText;
-
-            setTranscripts((prev) => [
-              {
-                id: entryId,
-                timestamp,
-                speaker: 'USER',
-                emotion: pred.label,
-                confidence: pred.confidence,
-                text: cleanText,
-              },
-              ...prev,
-            ]);
-
-            setCounters((prev) => ({
-              ...prev,
-              [pred.label]: (prev[pred.label] || 0) + 1,
-            }));
-
-            setEventLogs((prev) => [
-              {
-                id: entryId,
-                timestamp,
-                source: 'USER',
-                emotion: pred.label,
-                confidence: pred.confidence,
-                transcript: cleanText,
-              },
-              ...prev,
-            ]);
-          }
-        },
-        onError: () => {
-          // Keep session alive; transient silence/ASR notices are non-fatal
-        },
-        onClose: () => {
-          setLiveStatus('idle');
-        },
-      });
-
-      try {
-        await client.start();
-        streamClientRef.current = client;
-        setEngineMode('live_model');
-        setLiveStatus('recording');
-        return;
-      } catch (err) {
-        client.stop();
-        if (err?.code === 'MIC_DENIED' || err?.code === 'MIC_UNAVAILABLE') {
-          setActiveModal('mic_error');
-          setLiveStatus('idle');
-          return;
+          // WebSocket dropped — fall back gracefully to demo mode
         }
-        // WebSocket dropped — fall back gracefully to demo mode
       }
-    }
 
-    setEngineMode('demo_fallback');
-    setLiveStatus('recording');
+      setEngineMode('demo_fallback');
+      setLiveStatus('recording');
+    } finally {
+      isStartingMicRef.current = false;
+    }
   };
 
   const stopLiveRecording = () => {
