@@ -11,6 +11,14 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = Path(__file__).resolve().parent
 CHECKPOINTS_DIR = BACKEND_DIR / "checkpoints"
 
+LOOPBACK_HOST = "127.0.0.1"
+LOCAL_DASHBOARD_PORT = int(os.getenv("MOODIO_LOCAL_PORT", "8765"))
+LOCAL_DASHBOARD_ORIGIN = f"http://{LOOPBACK_HOST}:{LOCAL_DASHBOARD_PORT}"
+PUBLIC_GATEWAY_PORT = int(os.getenv("MOODIO_GATEWAY_PORT", "18808"))
+PUBLIC_DASHBOARD_ORIGIN = os.getenv(
+    "MOODIO_PUBLIC_DASHBOARD_ORIGIN", "https://moodio-cs.vercel.app"
+).rstrip("/")
+
 DEFAULT_PRETRAINING_CKPT = (
     REPO_ROOT
     / ".output"

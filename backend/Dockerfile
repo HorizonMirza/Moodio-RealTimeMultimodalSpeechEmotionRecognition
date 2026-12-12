@@ -35,6 +35,8 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt && \
       "openai-whisper>=20250625" \
       "librosa>=0.10,<1" \
       "praat-parselmouth>=0.4,<1" \
+      "pyroomacoustics>=0.8,<1" \
+      "pandas>=2.0,<3" \
       "scipy>=1.12,<2" \
       "scikit-learn>=1.4,<2" \
       "transformers>=4.40,<6"
