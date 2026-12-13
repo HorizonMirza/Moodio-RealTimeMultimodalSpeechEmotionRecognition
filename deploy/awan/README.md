@@ -21,7 +21,8 @@ docker run -d --name moodio-backend-warm --restart unless-stopped \
 ```
 
 Build mengunduh bobot model dan memasukkannya ke image, termasuk Whisper
-`base.en`. Saat container mulai, backend memproses satu cuplikan suara sintetis
+`base` multibahasa. Pilihan EN atau ID pada dashboard menentukan bahasa
+transkripsi mikrofon. Saat container mulai, backend memproses satu cuplikan suara sintetis
 sebelum menandai model siap. Periksa log dan tunggu health check mengembalikan
 `"model_loaded": true`.
 

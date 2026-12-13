@@ -1,15 +1,9 @@
 /**
  * Real-time microphone PCM (16kHz mono float32) WebSocket streamer for Moodio Backend.
- * Connects to FastAPI /api/health and /ws/stream (via Vite proxy or VITE_BACKEND_URL).
+ * Connects to FastAPI /ws/stream (via Vite proxy or VITE_BACKEND_URL).
  */
 
 const TARGET_SAMPLE_RATE = 16000;
-
-function getHttpBase() {
-  const envUrl = import.meta.env.VITE_BACKEND_URL?.trim();
-  if (envUrl) return envUrl.replace(/\/+$/, '');
-  return '';
-}
 
 function getWsUrl() {
   const envUrl = import.meta.env.VITE_BACKEND_URL?.trim();
@@ -19,23 +13,6 @@ function getWsUrl() {
   }
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${proto}//${window.location.host}/ws/stream`;
-}
-
-export async function fetchBackendHealth(timeoutMs = 5000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(`${getHttpBase()}/api/health`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /**
@@ -66,12 +43,14 @@ export class MoodioAudioStreamClient {
     onClose,
     slidingWindowSec = 2.0,
     detectionMode = 'interval',
+    language = 'en',
   }) {
     this.onPrediction = onPrediction;
     this.onError = onError;
     this.onClose = onClose;
     this.slidingWindowSec = slidingWindowSec;
     this.detectionMode = detectionMode;
+    this.language = language;
 
     this.ws = null;
     this.mediaStream = null;
@@ -105,6 +84,10 @@ export class MoodioAudioStreamClient {
       err.code = 'MIC_DENIED';
       throw err;
     }
+    if (this.stopped) {
+      this.stop();
+      return;
+    }
 
     const wsUrl = getWsUrl();
     await new Promise((resolve, reject) => {
@@ -117,18 +100,7 @@ export class MoodioAudioStreamClient {
         reject(new Error('WebSocket connection timeout'));
       }, 10000);
 
-      ws.onopen = () => {
-        clearTimeout(connectTimeout);
-        ws.send(
-          JSON.stringify({
-            type: 'config',
-            detection_mode: this.detectionMode,
-            sliding_window_sec: this.slidingWindowSec,
-            sample_rate: TARGET_SAMPLE_RATE,
-          })
-        );
-        resolve();
-      };
+      ws.onopen = () => this.sendConfig();
 
       ws.onerror = () => {
         clearTimeout(connectTimeout);
@@ -139,7 +111,11 @@ export class MoodioAudioStreamClient {
         if (this.stopped || typeof event.data !== 'string') return;
         try {
           const msg = JSON.parse(event.data);
-          if (msg.type === 'prediction') {
+          if (msg.type === 'ready') {
+            clearTimeout(connectTimeout);
+            if (msg.model_loaded) resolve();
+            else reject(new Error('Moodio model is not ready'));
+          } else if (msg.type === 'prediction') {
             this.onPrediction?.(msg);
           } else if (msg.type === 'error') {
             this.onError?.(msg.message || 'Backend inference error');
@@ -150,6 +126,8 @@ export class MoodioAudioStreamClient {
       };
 
       ws.onclose = () => {
+        clearTimeout(connectTimeout);
+        reject(new Error('WebSocket closed'));
         if (!this.stopped) {
           this.onClose?.();
         }
@@ -162,7 +140,11 @@ export class MoodioAudioStreamClient {
     }
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    this.audioCtx = new AudioCtx();
+    try {
+      this.audioCtx = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE });
+    } catch {
+      this.audioCtx = new AudioCtx();
+    }
     if (this.audioCtx.state === 'suspended') {
       await this.audioCtx.resume();
     }
@@ -185,9 +167,14 @@ export class MoodioAudioStreamClient {
     silentGain.connect(this.audioCtx.destination);
   }
 
-  updateConfig({ slidingWindowSec, detectionMode }) {
+  updateConfig({ slidingWindowSec, detectionMode, language }) {
     if (slidingWindowSec !== undefined) this.slidingWindowSec = slidingWindowSec;
     if (detectionMode !== undefined) this.detectionMode = detectionMode;
+    if (language !== undefined) this.language = language;
+    this.sendConfig();
+  }
+
+  sendConfig() {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(
         JSON.stringify({
@@ -195,6 +182,7 @@ export class MoodioAudioStreamClient {
           detection_mode: this.detectionMode,
           sliding_window_sec: this.slidingWindowSec,
           sample_rate: TARGET_SAMPLE_RATE,
+          language: this.language,
         })
       );
     }

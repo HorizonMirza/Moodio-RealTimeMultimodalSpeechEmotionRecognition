@@ -49,6 +49,7 @@ def safe_config(text):
 
     window = message.get("sliding_window_sec")
     mode = message.get("detection_mode")
+    language = message.get("language")
     if (
         message.get("type") != "config"
         or mode not in ("interval", "utterance")
@@ -56,6 +57,7 @@ def safe_config(text):
         or not isinstance(window, (int, float))
         or not 0.5 <= window <= 4.0
         or message.get("sample_rate", SAMPLE_RATE) != SAMPLE_RATE
+        or language not in (None, "en", "id")
     ):
         raise ValueError("Invalid stream configuration")
     return json.dumps({
@@ -63,6 +65,7 @@ def safe_config(text):
         "sliding_window_sec": window,
         "detection_mode": mode,
         "sample_rate": SAMPLE_RATE,
+        "language": language,
     })
 
 

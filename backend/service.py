@@ -118,6 +118,7 @@ class MoodioEngineService:
                         effective_cfg["whisper_checkpoint"] = self.settings.whisper_model
                     if self.settings.whisper_beam_size > 0:
                         effective_cfg["whisper_beam_size"] = self.settings.whisper_beam_size
+                    effective_cfg["whisper_filter_unreliable"] = True
 
                     def _safe_from_pretrained(pretrained_name, *args, **kwargs):
                         try:
@@ -186,6 +187,8 @@ class MoodioEngineService:
         sample_rate: int = 16000,
         *,
         transcript: str | None = None,
+        transcription_language: str | None = None,
+        speech_verified: bool = False,
     ) -> dict[str, Any]:
         """Run utterance-level SER prediction on mono float32 PCM samples."""
         if not self.is_ready:
@@ -201,7 +204,7 @@ class MoodioEngineService:
             return {"type": "skipped", "skipped": True, "reason": "empty_audio"}
 
         rms = float(np.sqrt(np.mean(np.square(audio))))
-        if rms < self.settings.silence_rms_threshold:
+        if not speech_verified and rms < self.settings.silence_rms_threshold:
             return {"type": "skipped", "skipped": True, "reason": "silence", "rms": rms}
 
         with self._lock:
@@ -209,6 +212,7 @@ class MoodioEngineService:
                 audio,
                 sample_rate=sample_rate,
                 transcript=transcript,
+                transcription_language=transcription_language,
             )
 
         dominant_label, dominant_conf, ui_probs = normalize_probabilities_to_ui(

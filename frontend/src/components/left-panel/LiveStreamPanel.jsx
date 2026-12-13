@@ -14,6 +14,7 @@ export function LiveStreamPanel() {
   const {
     t,
     liveStatus,
+    liveConnectionError,
     currentEmotion,
     startLiveRecording,
     stopLiveRecording,
@@ -26,6 +27,7 @@ export function LiveStreamPanel() {
   const [camError, setCamError] = useState(false);
 
   const isRecording = liveStatus === 'recording';
+  const isConnecting = liveStatus === 'connecting';
   const isAngry = isRecording && currentEmotion.label === 'Angry';
 
   // Turn on real browser webcam ONLY when START MIC is active; stop cleanly on STOP MIC
@@ -259,6 +261,7 @@ export function LiveStreamPanel() {
       <button
         type="button"
         onClick={isRecording ? stopLiveRecording : startLiveRecording}
+        disabled={isConnecting}
         className={`start-mic-hover shrink-0 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 font-bold cursor-pointer ${
           isRecording
             ? 'moodio-stop-mic-btn'
@@ -296,9 +299,10 @@ export function LiveStreamPanel() {
           className="font-label text-label-lg uppercase tracking-wider"
           style={isRecording ? { color: '#FFFFFF' } : undefined}
         >
-          {isRecording ? t.left.stopMic : t.left.startMic}
+          {isRecording ? t.left.stopMic : isConnecting ? t.left.connectingMic : t.left.startMic}
         </span>
       </button>
+      {liveConnectionError && <p role="alert" className="text-sm">{t.left.liveConnectionError}</p>}
     </div>
   );
 }

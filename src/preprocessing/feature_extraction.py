@@ -414,7 +414,7 @@ class FrozenFeatureExtractors:
 
         return embeddings, attention_mask
 
-    def transcribe(self, audio: str | np.ndarray) -> str:
+    def transcribe(self, audio: str | np.ndarray, *, language: str | None = None) -> str:
         if self._whisper_model is None:
             try:
                 import whisper
@@ -437,13 +437,21 @@ class FrozenFeatureExtractors:
 
         result = self._whisper_model.transcribe(
             audio,
-            language=self.config["whisper_language"],
+            language=language or self.config["whisper_language"],
             temperature=0.0,
             beam_size=int(self.config["whisper_beam_size"]),
             condition_on_previous_text=False,
             fp16=self.resolved_precisions["whisper"] == "fp16",
         )
 
+        if self.config.get("whisper_filter_unreliable"):
+            return " ".join(
+                segment["text"].strip()
+                for segment in result["segments"]
+                if segment["no_speech_prob"] <= 0.65
+                and segment["avg_logprob"] >= -1.0
+                and segment["compression_ratio"] <= 2.4
+            ).strip()
         return str(result["text"]).strip()
 
 

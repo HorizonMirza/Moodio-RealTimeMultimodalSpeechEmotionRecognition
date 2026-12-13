@@ -199,6 +199,7 @@ class SERInferenceEngine:
         sample_rate: int,
         *,
         transcript: str | None = None,
+        transcription_language: str | None = None,
     ) -> EmotionPrediction:
         """Predict one complete mono utterance supplied as PCM samples."""
         total_started = time.perf_counter()
@@ -216,6 +217,7 @@ class SERInferenceEngine:
             transcript=transcript,
             preprocessing_seconds=preprocessing_seconds,
             total_started=total_started,
+            transcription_language=transcription_language,
         )
 
     def _predict_prepared(
@@ -225,6 +227,7 @@ class SERInferenceEngine:
         transcript: str | None,
         preprocessing_seconds: float,
         total_started: float,
+        transcription_language: str | None = None,
     ) -> EmotionPrediction:
         if transcript is not None and not transcript.strip():
             raise InputAudioError("transcript must not be blank when supplied")
@@ -235,7 +238,12 @@ class SERInferenceEngine:
             if transcript is None:
                 transcription_started = time.perf_counter()
                 try:
-                    transcript = self.extractors.transcribe(prepared.waveform)
+                    if transcription_language is None:
+                        transcript = self.extractors.transcribe(prepared.waveform)
+                    else:
+                        transcript = self.extractors.transcribe(
+                            prepared.waveform, language=transcription_language
+                        )
                 except Exception as error:
                     raise FeatureExtractionError(
                         f"Whisper transcription failed: {error}"

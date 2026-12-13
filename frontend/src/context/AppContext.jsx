@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { translations } from '../i18n/translations';
-import { LIVE_SIMULATION_SCRIPT } from '../data/mockSession';
 import {
   ACCENT_THEME_VARS,
   DARK_MODE_VARS,
@@ -10,7 +9,7 @@ import {
   UI_FONT_FAMILY,
 } from '../data/themeConfig';
 import { playButtonSound } from '../utils/soundEngine';
-import { MoodioAudioStreamClient, fetchBackendHealth } from '../utils/audioStreamClient';
+import { MoodioAudioStreamClient } from '../utils/audioStreamClient';
 
 const AppContext = createContext(null);
 
@@ -38,9 +37,8 @@ export function AppProvider({ children }) {
   const [switchBodyClass, setSwitchBodyClass] = useState('');
 
   // Live session & backend state
-  const [liveStatus, setLiveStatus] = useState('idle'); // 'idle' | 'recording'
-  const [engineMode, setEngineMode] = useState('demo_fallback'); // 'live_model' | 'demo_fallback'
-  const [backendHealth, setBackendHealth] = useState(null);
+  const [liveStatus, setLiveStatus] = useState('idle'); // 'idle' | 'connecting' | 'recording'
+  const [liveConnectionError, setLiveConnectionError] = useState(false);
 
   // Telemetry & inference display state (4 emotions: Happy, Sad, Angry, Neutral)
   const [currentEmotion, setCurrentEmotion] = useState({
@@ -56,31 +54,19 @@ export function AppProvider({ children }) {
   const [settings, setSettings] = useState({
     detectionMode: 'interval', // 'interval' | 'utterance'
     slidingWindow: '2.0s',
-    confidenceThreshold: 0.0,
   });
 
   // Modals
   const [activeModal, setActiveModal] = useState(null); // null | 'mic_error'
 
-  const liveScriptIndexRef = useRef(0);
   const streamClientRef = useRef(null);
   const lastLiveTranscriptRef = useRef('');
   const isStartingMicRef = useRef(false);
 
-  // Check backend health once on startup & stop stream cleanly on unmount
-  useEffect(() => {
-    let active = true;
-    fetchBackendHealth().then((info) => {
-      if (!active) return;
-      setBackendHealth(info);
-      if (info?.model_loaded) {
-        setEngineMode('live_model');
-      }
-    });
-    return () => {
-      active = false;
-      streamClientRef.current?.stop();
-    };
+  useEffect(() => () => {
+    const client = streamClientRef.current;
+    streamClientRef.current = null;
+    client?.stop();
   }, []);
 
   const setScreen = (nextScreen) => {
@@ -198,183 +184,106 @@ export function AppProvider({ children }) {
     setTimeout(() => setSwitchBodyClass(''), 500);
   };
 
-  // Push updated detectionMode / slidingWindow to active WebSocket stream
   useEffect(() => {
-    if (liveStatus === 'recording' && engineMode === 'live_model' && streamClientRef.current) {
-      const parsedSec = parseFloat(settings.slidingWindow);
-      streamClientRef.current.updateConfig({
-        detectionMode: settings.detectionMode,
-        slidingWindowSec: Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 2.0,
-      });
-    }
-  }, [liveStatus, engineMode, settings.detectionMode, settings.slidingWindow]);
-
-  // Automatic demo fallback stream (runs ONLY when live backend is unavailable)
-  useEffect(() => {
-    if (liveStatus !== 'recording' || engineMode === 'live_model') return undefined;
-
-    const parsedSec = parseFloat(settings.slidingWindow);
-    const windowMs = Number.isFinite(parsedSec) && parsedSec > 0 ? Math.round(parsedSec * 1000) : 2000;
-
-    let tickCount = 0;
-    const handleDemoTick = () => {
-      tickCount += 1;
-      const idx = liveScriptIndexRef.current % LIVE_SIMULATION_SCRIPT.length;
-      const item = LIVE_SIMULATION_SCRIPT[idx];
-
-      setCurrentEmotion({
-        label: item.emotion,
-        confidence: item.confidence,
-        probabilities: item.probabilities,
-      });
-
-      const shouldLog =
-        settings.detectionMode === 'interval' || tickCount === 1 || tickCount % 2 === 0;
-      if (!shouldLog) return;
-
-      liveScriptIndexRef.current += 1;
-      const timestamp = formatNowTime();
-      const entryId = `${Date.now()}-${idx}`;
-
-      setTranscripts((prev) => [
-        {
-          id: entryId,
-          timestamp,
-          speaker: item.speaker,
-          emotion: item.emotion,
-          confidence: item.confidence,
-          text: item.text,
-        },
-        ...prev,
-      ]);
-
-      if (item.confidence >= settings.confidenceThreshold) {
-        setCounters((prev) => ({
-          ...prev,
-          [item.emotion]: prev[item.emotion] + 1,
-        }));
-
-        setEventLogs((prev) => [
-          {
-            id: entryId,
-            timestamp,
-            source: item.speaker,
-            emotion: item.emotion,
-            confidence: item.confidence,
-            transcript: item.text,
-          },
-          ...prev,
-        ]);
-      }
-    };
-
-    const initialTimeout = setTimeout(handleDemoTick, Math.min(windowMs, 500));
-    const intervalId = setInterval(handleDemoTick, windowMs);
-
-    return () => {
-      clearTimeout(initialTimeout);
-      clearInterval(intervalId);
-    };
-  }, [liveStatus, engineMode, settings.detectionMode, settings.slidingWindow, settings.confidenceThreshold]);
+    const client = streamClientRef.current;
+    if (liveStatus !== 'recording' || !client) return;
+    client.updateConfig({
+      detectionMode: settings.detectionMode,
+      slidingWindowSec: parseFloat(settings.slidingWindow) || 2.0,
+      language: lang,
+    });
+  }, [liveStatus, settings.detectionMode, settings.slidingWindow, lang]);
 
   const startLiveRecording = async () => {
     if (isStartingMicRef.current) return;
     isStartingMicRef.current = true;
+    streamClientRef.current?.stop();
+    lastLiveTranscriptRef.current = '';
+    setLiveConnectionError(false);
+    setLiveStatus('connecting');
 
-    try {
-      streamClientRef.current?.stop();
-      streamClientRef.current = null;
-      lastLiveTranscriptRef.current = '';
+    const client = new MoodioAudioStreamClient({
+      detectionMode: settings.detectionMode,
+      slidingWindowSec: parseFloat(settings.slidingWindow) || 2.0,
+      language: lang,
+      onPrediction: (pred) => {
+        if (streamClientRef.current !== client) return;
+        const timestamp = formatNowTime();
+        const entryId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-      const health = await fetchBackendHealth();
-      setBackendHealth(health);
-
-      if (health?.model_loaded) {
-        const parsedSec = parseFloat(settings.slidingWindow);
-        const slidingSec = Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 2.0;
-
-        const client = new MoodioAudioStreamClient({
-          detectionMode: settings.detectionMode,
-          slidingWindowSec: slidingSec,
-          onPrediction: (pred) => {
-            const timestamp = formatNowTime();
-            const entryId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-
-            setCurrentEmotion({
-              label: pred.label,
-              confidence: pred.confidence,
-              probabilities: pred.probabilities || INITIAL_PROBS,
-            });
-
-            if (pred.log_transcript === false) return;
-
-            const cleanText = String(pred.transcript || '').trim();
-            const isDuplicateText =
-              cleanText && cleanText.toLowerCase() === lastLiveTranscriptRef.current.toLowerCase();
-
-            if (cleanText && !isDuplicateText) {
-              lastLiveTranscriptRef.current = cleanText;
-
-              setTranscripts((prev) => [
-                {
-                  id: entryId,
-                  timestamp,
-                  speaker: 'USER',
-                  emotion: pred.label,
-                  confidence: pred.confidence,
-                  text: cleanText,
-                },
-                ...prev,
-              ]);
-
-              setCounters((prev) => ({
-                ...prev,
-                [pred.label]: (prev[pred.label] || 0) + 1,
-              }));
-
-              setEventLogs((prev) => [
-                {
-                  id: entryId,
-                  timestamp,
-                  source: 'USER',
-                  emotion: pred.label,
-                  confidence: pred.confidence,
-                  transcript: cleanText,
-                },
-                ...prev,
-              ]);
-            }
-          },
-          onError: () => {
-            // Keep session alive; transient silence/ASR notices are non-fatal
-          },
-          onClose: () => {
-            setLiveStatus('idle');
-          },
+        setCurrentEmotion({
+          label: pred.label,
+          confidence: pred.confidence,
+          probabilities: pred.probabilities || INITIAL_PROBS,
         });
 
-        try {
-          await client.start();
-          streamClientRef.current = client;
-          setEngineMode('live_model');
-          setLiveStatus('recording');
-          return;
-        } catch (err) {
-          client.stop();
-          if (err?.code === 'MIC_DENIED' || err?.code === 'MIC_UNAVAILABLE') {
-            setActiveModal('mic_error');
-            setLiveStatus('idle');
-            return;
-          }
-        }
-      }
+        if (pred.log_transcript === false) return;
 
-      setEngineMode('demo_fallback');
-      setLiveStatus('recording');
+        const cleanText = String(pred.transcript || '').trim();
+        const isDuplicateText =
+          cleanText && cleanText.toLowerCase() === lastLiveTranscriptRef.current.toLowerCase();
+
+        if (cleanText && !isDuplicateText) {
+          lastLiveTranscriptRef.current = cleanText;
+
+          setTranscripts((prev) => [
+            {
+              id: entryId,
+              timestamp,
+              speaker: 'USER',
+              emotion: pred.label,
+              confidence: pred.confidence,
+              text: cleanText,
+            },
+            ...prev,
+          ]);
+
+          setCounters((prev) => ({
+            ...prev,
+            [pred.label]: (prev[pred.label] || 0) + 1,
+          }));
+
+          setEventLogs((prev) => [
+            {
+              id: entryId,
+              timestamp,
+              source: 'USER',
+              emotion: pred.label,
+              confidence: pred.confidence,
+              transcript: cleanText,
+            },
+            ...prev,
+          ]);
+        }
+      },
+      onClose: () => {
+        if (streamClientRef.current !== client) return;
+        client.stop();
+        streamClientRef.current = null;
+        setLiveStatus('idle');
+        setLiveConnectionError(true);
+      },
+    });
+    streamClientRef.current = client;
+
+    try {
+      await client.start();
+      if (streamClientRef.current === client) setLiveStatus('recording');
+    } catch (error) {
+      client.stop();
+      if (streamClientRef.current !== client) return;
+      streamClientRef.current = null;
+      setLiveStatus('idle');
+      if (error?.code === 'MIC_DENIED' || error?.code === 'MIC_UNAVAILABLE') {
+        setActiveModal('mic_error');
+      } else {
+        setLiveConnectionError(true);
+      }
     } finally {
       isStartingMicRef.current = false;
     }
   };
+
 
   const stopLiveRecording = () => {
     streamClientRef.current?.stop();
@@ -409,8 +318,7 @@ export function AppProvider({ children }) {
       isMuted,
       toggleMute,
       liveStatus,
-      engineMode,
-      backendHealth,
+      liveConnectionError,
       startLiveRecording,
       stopLiveRecording,
       currentEmotion,
@@ -431,8 +339,7 @@ export function AppProvider({ children }) {
       screen,
       isMuted,
       liveStatus,
-      engineMode,
-      backendHealth,
+      liveConnectionError,
       currentEmotion,
       transcripts,
       eventLogs,

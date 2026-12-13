@@ -4,3 +4,4 @@ websockets>=14,<16
 python-multipart>=0.0.9
 numpy>=1.26,<3
 accelerate>=1,<2
+webrtcvad-wheels>=2.0.14,<3
