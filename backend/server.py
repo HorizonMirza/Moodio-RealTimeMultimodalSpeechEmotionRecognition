@@ -119,9 +119,11 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
     frame_sec = SpeechFrames.frame_seconds
     min_voice_frames = 9
     pause_frames = 35
+    max_sentence_frames = round(max_model_sec / frame_sec)
+    max_interval_frames = round(context_sec / frame_sec)
+    min_preview_frames = round(3.0 / frame_sec)
 
     frames = SpeechFrames(sample_rate)
-    recent = deque(maxlen=int(context_sec / frame_sec))
     pre_roll = deque(maxlen=12)
     sentence = []
     sentence_voice = 0
@@ -130,7 +132,6 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
     interval_frames = 0
     stream_revision = 0
     pending_sentences = deque(maxlen=4)
-    pending_interval = None
     inference_task = None
     disconnected = False
 
@@ -142,14 +143,14 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
         except (RuntimeError, WebSocketDisconnect):
             pass
 
-    def start_prediction(audio, log_transcript):
+    def start_prediction(audio, *, final):
         nonlocal inference_task
         inference_task = asyncio.create_task(
-            run_prediction(audio, log_transcript, sample_rate, language, stream_revision)
+            run_prediction(audio, final, sample_rate, language, stream_revision)
         )
 
-    async def run_prediction(audio, log_transcript, rate, asr_language, revision):
-        nonlocal inference_task, pending_interval
+    async def run_prediction(audio, final, rate, asr_language, revision):
+        nonlocal inference_task
         try:
             result = await asyncio.to_thread(
                 engine_service.predict_pcm,
@@ -158,10 +159,10 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                 transcription_language=asr_language,
                 speech_verified=True,
             )
-            if revision != stream_revision:
+            if revision != stream_revision or (not final and pending_sentences):
                 return
             if result.get("type") == "prediction":
-                result["log_transcript"] = log_transcript
+                result["log_transcript"] = True
                 await safe_send_json(result)
             elif result.get("type") == "error":
                 await safe_send_json(result)
@@ -173,22 +174,16 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
         finally:
             inference_task = None
             if pending_sentences and not disconnected:
-                start_prediction(pending_sentences.popleft(), True)
-            elif pending_interval is not None and not disconnected:
-                audio, should_log = pending_interval
-                pending_interval = None
-                start_prediction(audio, should_log)
+                start_prediction(pending_sentences.popleft(), final=True)
 
     def reset_audio():
         nonlocal frames, sentence_voice, trailing_silence, new_voice_frames
-        nonlocal interval_frames, stream_revision, pending_interval
+        nonlocal interval_frames, stream_revision
         stream_revision += 1
         frames = SpeechFrames(sample_rate)
-        recent.clear()
         pre_roll.clear()
         sentence.clear()
         pending_sentences.clear()
-        pending_interval = None
         sentence_voice = trailing_silence = new_voice_frames = interval_frames = 0
 
     try:
@@ -231,51 +226,47 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
             if not np.isfinite(packet).all():
                 continue
             for frame, voiced in frames.feed(packet):
-                recent.append((frame, voiced))
+                if not sentence:
+                    if not voiced:
+                        pre_roll.append(frame)
+                        continue
+                    sentence.extend(pre_roll)
+
+                sentence.append(frame)
+                sentence_voice += voiced
                 new_voice_frames += voiced
                 interval_frames += 1
+                trailing_silence = 0 if voiced else trailing_silence + 1
 
-                if detection_mode == "utterance":
-                    if voiced and not sentence:
-                        sentence.extend(pre_roll)
-                    if sentence or voiced:
-                        sentence.append(frame)
-                        sentence_voice += voiced
-                        trailing_silence = 0 if voiced else trailing_silence + 1
-                    else:
-                        pre_roll.append(frame)
-
-                    if trailing_silence >= pause_frames or len(sentence) >= int(max_model_sec / frame_sec):
-                        pending_interval = None
-                        if sentence_voice >= min_voice_frames:
-                            # Retain a short tail for the final phoneme.
-                            end = len(sentence) - max(0, trailing_silence - 10)
-                            audio = np.concatenate(sentence[:end])
-                            if inference_task is None:
-                                start_prediction(audio, True)
-                            else:
-                                pending_sentences.append(audio)
-                        sentence.clear()
-                        pre_roll.clear()
-                        sentence_voice = trailing_silence = new_voice_frames = 0
-
-                due = interval_frames >= round(sliding_window_sec / frame_sec)
-                if not due:
+                # Both modes can deliver the complete speech as soon as its pause is detected.
+                reached_limit = len(sentence) >= max_sentence_frames
+                if trailing_silence >= pause_frames or reached_limit:
+                    if sentence_voice >= min_voice_frames:
+                        end = len(sentence) - max(0, trailing_silence - 10)
+                        audio = np.concatenate(sentence[:end])
+                        if inference_task is None:
+                            start_prediction(audio, final=True)
+                        else:
+                            pending_sentences.append(audio)
+                    pre_roll.clear()
+                    if reached_limit and voiced and detection_mode == "interval":
+                        pre_roll.extend(sentence[-pre_roll.maxlen:])
+                    sentence.clear()
+                    sentence_voice = trailing_silence = new_voice_frames = interval_frames = 0
                     continue
-                interval_frames = 0
-                if new_voice_frames < min_voice_frames or (detection_mode == "utterance" and not voiced):
-                    continue
-                new_voice_frames = 0
-                voiced_positions = [index for index, (_, active) in enumerate(recent) if active]
-                if voiced_positions:
-                    start = max(0, voiced_positions[0] - 12)
-                    end = voiced_positions[-1] + 11
-                    audio = np.concatenate([audio for audio, _ in list(recent)[start:end]])
-                    should_log = detection_mode == "interval"
-                    if inference_task is None:
-                        start_prediction(audio, should_log)
-                    else:
-                        pending_interval = (audio, should_log)
+
+                # Sentence only decodes finished speech. Interval can still emit excerpts
+                # during sustained speech, but never queues them behind a running decode.
+                if (
+                    detection_mode == "interval"
+                    and inference_task is None
+                    and voiced
+                    and len(sentence) >= min_preview_frames
+                    and interval_frames >= round(sliding_window_sec / frame_sec)
+                    and new_voice_frames >= min_voice_frames
+                ):
+                    interval_frames = new_voice_frames = 0
+                    start_prediction(np.concatenate(sentence[-max_interval_frames:]), final=False)
 
     except WebSocketDisconnect:
         pass
