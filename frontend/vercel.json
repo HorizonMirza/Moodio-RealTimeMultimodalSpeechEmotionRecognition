@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "codex/moodio-local-gpu": false
+    }
+  },
   "rewrites": [
     {
       "source": "/(.*)",

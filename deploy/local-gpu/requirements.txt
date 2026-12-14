@@ -1,0 +1,10 @@
+-r ../../backend/requirements.txt
+openai-whisper==20250625
+librosa==0.11.0
+numpy==2.4.6
+transformers==5.27.1
+praat-parselmouth>=0.4,<1
+pyroomacoustics>=0.8,<1
+pandas>=2,<3
+scipy>=1.12,<2
+scikit-learn>=1.4,<2

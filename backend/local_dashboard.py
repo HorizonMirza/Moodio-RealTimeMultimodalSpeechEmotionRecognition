@@ -1,5 +1,6 @@
 """Launch the packaged Moodio dashboard and inference server on this PC."""
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -21,8 +22,8 @@ from backend.config import (
 )
 
 
-DIST = REPO_ROOT / "frontend" / "dist"
-LOG_DIR = REPO_ROOT / ".moodio-runtime"
+DIST = Path(os.getenv("MOODIO_FRONTEND_DIST", REPO_ROOT / "frontend" / "dist"))
+LOG_DIR = Path(os.getenv("MOODIO_RUNTIME_DIR", REPO_ROOT / ".moodio-runtime"))
 LOG_FILE = LOG_DIR / "moodio-local.log"
 STATUS_URL = f"{LOCAL_DASHBOARD_ORIGIN}/api/local/status"
 LOOPBACK_HTTP = build_opener(ProxyHandler({}))
@@ -36,7 +37,10 @@ def serve():
     from starlette.exceptions import HTTPException
     from starlette.staticfiles import StaticFiles
 
-    from backend.dashboard_api import app, engine_service
+    if os.getenv("MOODIO_MODEL_WARMUP") == "1":
+        from deploy.awan.warm_dashboard import app, engine_service
+    else:
+        from backend.dashboard_api import app, engine_service
 
     class DashboardFiles(StaticFiles):
         async def get_response(self, path, scope):
@@ -61,6 +65,13 @@ def serve():
 
     app.mount("/", DashboardFiles(directory=DIST, html=True), name="dashboard")
     uvicorn.run(app, host=LOOPBACK_HOST, port=LOCAL_DASHBOARD_PORT, access_log=False)
+
+
+async def prepare_models():
+    from deploy.awan.warm_dashboard import app
+
+    async with app.router.lifespan_context(app):
+        print("Model Moodio sudah tersimpan di cache lokal.", flush=True)
 
 
 def model_status():
@@ -156,8 +167,11 @@ if __name__ == "__main__":
         serve()
     else:
         try:
-            launch = start_public if "--public" in sys.argv else start
-            launch(open_browser="--no-browser" not in sys.argv)
+            if "--prepare-models" in sys.argv:
+                asyncio.run(prepare_models())
+            else:
+                launch = start_public if "--public" in sys.argv else start
+                launch(open_browser="--no-browser" not in sys.argv)
         except (OSError, RuntimeError) as error:
             print(error, file=sys.stderr)
             raise SystemExit(1) from error
