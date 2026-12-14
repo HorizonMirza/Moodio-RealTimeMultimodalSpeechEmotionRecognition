@@ -37,6 +37,9 @@ py-modules = ["main"]
 where = ["."]
 include = ["config*", "inference*", "src*"]
 
+[tool.setuptools.package-data]
+config = ["default_*.json"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py310"

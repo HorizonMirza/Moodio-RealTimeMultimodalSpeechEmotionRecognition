@@ -1,18 +1,19 @@
-PRIORITY:
-4. build the inference engine
-5. measure latency on final model
+# Research backlog
 
-feature importance with tree based model (not realistic because dim is big) ???????????????
+- Evaluate whether MSP-Podcast improves the model's performance on customer service calls.
+- Assess whether tree-based feature importance is practical for the high-dimensional feature vectors.
 
-EXTRA ENGINEERING:
-6. ONLY IF WE GOT MORE TIME: BUILD WITH BIGGER DATASET (MSP PODCAST)
+## Pretraining commands
 
-after main priority is finished: building interface is the next thing
+Inspect the configuration before starting training.
 
-
-SCRIPT:
-
+```sh
 python main.py --stage pretraining --pretraining-config config/default_v2_pretraining.json --print-config
+```
 
+Start pretraining with the same configuration.
+
+```sh
 python main.py --stage pretraining --pretraining-config config/default_v2_pretraining.json
+```
 

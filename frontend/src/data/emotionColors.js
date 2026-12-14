@@ -32,6 +32,8 @@ export const EMOTION_COLORS = {
   },
 };
 
+export const EMOTION_KEYS = Object.keys(EMOTION_COLORS);
+
 export function getEmotionColor(label, isDark = true) {
   const entry = EMOTION_COLORS[label] || EMOTION_COLORS.Neutral;
   return {

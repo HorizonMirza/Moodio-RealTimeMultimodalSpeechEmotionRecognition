@@ -61,7 +61,6 @@ export function AppProvider({ children }) {
 
   const streamClientRef = useRef(null);
   const lastLiveTranscriptRef = useRef('');
-  const isStartingMicRef = useRef(false);
 
   useEffect(() => () => {
     const client = streamClientRef.current;
@@ -115,7 +114,6 @@ export function AppProvider({ children }) {
         streamClientRef.current.stop();
         streamClientRef.current = null;
       }
-      isStartingMicRef.current = false;
       setLiveStatus('idle');
     }
   }, [screen]);
@@ -195,9 +193,7 @@ export function AppProvider({ children }) {
   }, [liveStatus, settings.detectionMode, settings.slidingWindow, lang]);
 
   const startLiveRecording = async () => {
-    if (isStartingMicRef.current) return;
-    isStartingMicRef.current = true;
-    streamClientRef.current?.stop();
+    if (streamClientRef.current) return;
     lastLiveTranscriptRef.current = '';
     setLiveConnectionError(false);
     setLiveStatus('connecting');
@@ -279,11 +275,8 @@ export function AppProvider({ children }) {
       } else {
         setLiveConnectionError(true);
       }
-    } finally {
-      isStartingMicRef.current = false;
     }
   };
-
 
   const stopLiveRecording = () => {
     streamClientRef.current?.stop();

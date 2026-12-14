@@ -1,7 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { EMOTION_KEYS } from '../../data/mockSession';
-import { getEmotionColor } from '../../data/emotionColors';
+import { EMOTION_KEYS, getEmotionColor } from '../../data/emotionColors';
 import { exportEventLogsToExcel } from '../../utils/exportExcel';
 import { LiveStreamPanel } from '../left-panel/LiveStreamPanel';
 
@@ -126,14 +125,29 @@ function CountersCard() {
 function UnifiedTranscriptPanel() {
   const { t, theme, transcripts, eventLogs } = useApp();
   const scrollRef = useRef(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
   const isDark = theme === 'dark';
-  const hasLogs = eventLogs.length > 0;
+  const canExport = eventLogs.length > 0 && !exporting;
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
   }, [transcripts.length]);
+
+  const downloadExcel = async () => {
+    if (!canExport) return;
+    setExporting(true);
+    setExportFailed(false);
+    try {
+      await exportEventLogsToExcel(eventLogs);
+    } catch {
+      setExportFailed(true);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <div
@@ -150,10 +164,10 @@ function UnifiedTranscriptPanel() {
 
         <button
           type="button"
-          disabled={!hasLogs}
-          onClick={() => exportEventLogsToExcel(eventLogs)}
+          disabled={!canExport}
+          onClick={downloadExcel}
           className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border transition-colors ${
-            hasLogs
+            canExport
               ? 'border-mint-flat bg-mint-flat text-black font-bold cursor-pointer hover:opacity-95'
               : 'border-light-hairline dark:border-mint-flat/20 bg-light-canvas dark:bg-[#020A07] text-light-text-muted dark:text-dark-text-muted cursor-not-allowed'
           }`}
@@ -162,10 +176,12 @@ function UnifiedTranscriptPanel() {
             download
           </span>
           <span className="font-mono text-[9.5px] uppercase tracking-wider">
-            {t.right.exportCsv}
+            {exporting ? t.right.exportingExcel : t.right.exportExcel}
           </span>
         </button>
       </div>
+
+      {exportFailed && <p role="alert" className="px-3.5 py-2 text-sm">{t.right.exportFailed}</p>}
 
       {transcripts.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 px-6 py-8">

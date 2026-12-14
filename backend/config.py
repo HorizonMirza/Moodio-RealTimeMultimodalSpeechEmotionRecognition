@@ -34,10 +34,7 @@ def discover_checkpoint_path() -> Path | None:
     """Resolve the model checkpoint path in priority order."""
     env_path = os.getenv("MOODIO_CHECKPOINT_PATH", "").strip()
     if env_path:
-        candidate = Path(env_path).expanduser().resolve()
-        if candidate.is_file():
-            return candidate
-        return candidate
+        return Path(env_path).expanduser().resolve()
 
     preferred = CHECKPOINTS_DIR / "best_multimodal_ser.pth"
     if preferred.is_file():

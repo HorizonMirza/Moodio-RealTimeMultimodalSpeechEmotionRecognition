@@ -1,5 +1,3 @@
-import ExcelJS from 'exceljs';
-
 const MONTHS_EN = [
   'January',
   'February',
@@ -76,6 +74,7 @@ function computeStats(logs) {
 export async function exportEventLogsToExcel(eventLogs) {
   if (!eventLogs || eventLogs.length === 0) return;
 
+  const { default: ExcelJS } = await import('exceljs');
   const stats = computeStats(eventLogs);
   const now = new Date();
   const filename = buildMoodioExcelFilename(now);

@@ -69,6 +69,13 @@ export class MoodioAudioStreamClient {
       throw err;
     }
 
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      const err = new Error('Web Audio API unavailable');
+      err.code = 'MIC_UNAVAILABLE';
+      throw err;
+    }
+
     try {
       this.mediaStream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -139,32 +146,34 @@ export class MoodioAudioStreamClient {
       return;
     }
 
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioContext;
     try {
-      this.audioCtx = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE });
+      audioContext = new AudioCtx({ sampleRate: TARGET_SAMPLE_RATE });
     } catch {
-      this.audioCtx = new AudioCtx();
+      audioContext = new AudioCtx();
     }
-    if (this.audioCtx.state === 'suspended') {
-      await this.audioCtx.resume();
+    this.audioCtx = audioContext;
+    if (audioContext.state === 'suspended') {
+      await audioContext.resume();
     }
+    if (this.stopped) return;
 
-    this.sourceNode = this.audioCtx.createMediaStreamSource(this.mediaStream);
-    this.processorNode = this.audioCtx.createScriptProcessor(4096, 1, 1);
+    this.sourceNode = audioContext.createMediaStreamSource(this.mediaStream);
+    this.processorNode = audioContext.createScriptProcessor(4096, 1, 1);
 
     this.processorNode.onaudioprocess = (event) => {
       if (this.stopped || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
       const monoInput = event.inputBuffer.getChannelData(0);
-      const pcm16k = downsampleFloat32(monoInput, this.audioCtx.sampleRate, TARGET_SAMPLE_RATE);
+      const pcm16k = downsampleFloat32(monoInput, audioContext.sampleRate, TARGET_SAMPLE_RATE);
       this.ws.send(pcm16k.buffer);
     };
 
     this.sourceNode.connect(this.processorNode);
     // Connect to a silent GainNode so onaudioprocess fires without echoing mic to speakers
-    const silentGain = this.audioCtx.createGain();
+    const silentGain = audioContext.createGain();
     silentGain.gain.value = 0;
     this.processorNode.connect(silentGain);
-    silentGain.connect(this.audioCtx.destination);
+    silentGain.connect(audioContext.destination);
   }
 
   updateConfig({ slidingWindowSec, detectionMode, language }) {
