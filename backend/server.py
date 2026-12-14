@@ -118,7 +118,7 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
     context_sec = min(max(settings.context_window_seconds, 5.0), max_model_sec)
     frame_sec = SpeechFrames.frame_seconds
     min_voice_frames = 9
-    pause_frames = 35
+    pause_frames = round(0.5 / frame_sec)
     max_sentence_frames = round(max_model_sec / frame_sec)
     max_interval_frames = round(context_sec / frame_sec)
     min_preview_frames = round(3.0 / frame_sec)

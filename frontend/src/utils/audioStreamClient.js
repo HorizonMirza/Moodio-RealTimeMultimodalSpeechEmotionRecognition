@@ -4,6 +4,7 @@
  */
 
 const TARGET_SAMPLE_RATE = 16000;
+const CAPTURE_BUFFER_SAMPLES = 1024;
 
 function getWsUrl() {
   const envUrl = import.meta.env.VITE_BACKEND_URL?.trim();
@@ -15,25 +16,29 @@ function getWsUrl() {
   return `${proto}//${window.location.host}/ws/stream`;
 }
 
-/**
- * Linear-interpolation resampler from browser AudioContext rate (usually 48kHz/44.1kHz) to 16kHz.
- */
-function downsampleFloat32(input, inputRate, targetRate = TARGET_SAMPLE_RATE) {
-  if (inputRate === targetRate) {
-    return new Float32Array(input);
-  }
-  const ratio = inputRate / targetRate;
-  const outputLength = Math.max(1, Math.floor(input.length / ratio));
-  const output = new Float32Array(outputLength);
-  for (let i = 0; i < outputLength; i += 1) {
-    const pos = i * ratio;
-    const idx = Math.floor(pos);
-    const frac = pos - idx;
-    const s0 = input[idx] ?? 0;
-    const s1 = input[Math.min(idx + 1, input.length - 1)] ?? s0;
-    output[i] = s0 + (s1 - s0) * frac;
-  }
-  return output;
+function createPcmResampler(inputRate) {
+  if (inputRate === TARGET_SAMPLE_RATE) return (input) => new Float32Array(input);
+
+  // Keep the interpolation phase across callbacks to avoid losing fractional samples.
+  let nextPosition = 0;
+  let previousSample = 0;
+
+  return (input) => {
+    const lastPosition = (input.length - 1) * TARGET_SAMPLE_RATE;
+    const outputLength = Math.max(0, Math.floor((lastPosition - nextPosition) / inputRate) + 1);
+    const output = new Float32Array(outputLength);
+    for (let i = 0; i < outputLength; i += 1) {
+      const position = nextPosition + i * inputRate;
+      const index = Math.floor(position / TARGET_SAMPLE_RATE);
+      const fraction = (position - index * TARGET_SAMPLE_RATE) / TARGET_SAMPLE_RATE;
+      const start = index < 0 ? previousSample : input[index];
+      const end = input[index + 1] ?? start;
+      output[i] = start + (end - start) * fraction;
+    }
+    nextPosition += outputLength * inputRate - input.length * TARGET_SAMPLE_RATE;
+    previousSample = input[input.length - 1];
+    return output;
+  };
 }
 
 export class MoodioAudioStreamClient {
@@ -159,13 +164,14 @@ export class MoodioAudioStreamClient {
     if (this.stopped) return;
 
     this.sourceNode = audioContext.createMediaStreamSource(this.mediaStream);
-    this.processorNode = audioContext.createScriptProcessor(4096, 1, 1);
+    this.processorNode = audioContext.createScriptProcessor(CAPTURE_BUFFER_SAMPLES, 1, 1);
+    const resample = createPcmResampler(audioContext.sampleRate);
 
     this.processorNode.onaudioprocess = (event) => {
       if (this.stopped || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
       const monoInput = event.inputBuffer.getChannelData(0);
-      const pcm16k = downsampleFloat32(monoInput, audioContext.sampleRate, TARGET_SAMPLE_RATE);
-      this.ws.send(pcm16k.buffer);
+      const pcm16k = resample(monoInput);
+      if (pcm16k.length > 0) this.ws.send(pcm16k.buffer);
     };
 
     this.sourceNode.connect(this.processorNode);
