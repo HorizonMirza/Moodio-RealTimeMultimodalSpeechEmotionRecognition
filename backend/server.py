@@ -131,6 +131,7 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
     new_voice_frames = 0
     interval_frames = 0
     stream_revision = 0
+    segment_id = 0
     pending_sentences = deque(maxlen=4)
     inference_task = None
     disconnected = False
@@ -143,13 +144,13 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
         except (RuntimeError, WebSocketDisconnect):
             pass
 
-    def start_prediction(audio, *, final):
+    def start_prediction(audio, segment, *, final):
         nonlocal inference_task
         inference_task = asyncio.create_task(
-            run_prediction(audio, final, sample_rate, language, stream_revision)
+            run_prediction(audio, segment, final, sample_rate, language, stream_revision)
         )
 
-    async def run_prediction(audio, final, rate, asr_language, revision):
+    async def run_prediction(audio, segment, final, rate, asr_language, revision):
         nonlocal inference_task
         try:
             result = await asyncio.to_thread(
@@ -163,6 +164,8 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                 return
             if result.get("type") == "prediction":
                 result["log_transcript"] = True
+                # Excerpts and the finished speech share an ID so clients keep one entry.
+                result["segment_id"] = segment
                 await safe_send_json(result)
             elif result.get("type") == "error":
                 await safe_send_json(result)
@@ -174,12 +177,13 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
         finally:
             inference_task = None
             if pending_sentences and not disconnected:
-                start_prediction(pending_sentences.popleft(), final=True)
+                start_prediction(*pending_sentences.popleft(), final=True)
 
     def reset_audio():
         nonlocal frames, sentence_voice, trailing_silence, new_voice_frames
-        nonlocal interval_frames, stream_revision
+        nonlocal interval_frames, stream_revision, segment_id
         stream_revision += 1
+        segment_id += 1
         frames = SpeechFrames(sample_rate)
         pre_roll.clear()
         sentence.clear()
@@ -245,13 +249,14 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                         end = len(sentence) - max(0, trailing_silence - 10)
                         audio = np.concatenate(sentence[:end])
                         if inference_task is None:
-                            start_prediction(audio, final=True)
+                            start_prediction(audio, segment_id, final=True)
                         else:
-                            pending_sentences.append(audio)
+                            pending_sentences.append((audio, segment_id))
                     pre_roll.clear()
                     if reached_limit and voiced and detection_mode == "interval":
                         pre_roll.extend(sentence[-pre_roll.maxlen:])
                     sentence.clear()
+                    segment_id += 1
                     sentence_voice = trailing_silence = new_voice_frames = interval_frames = 0
                     continue
 
@@ -266,7 +271,9 @@ async def stream_audio_websocket(websocket: WebSocket) -> None:
                     and new_voice_frames >= min_voice_frames
                 ):
                     interval_frames = new_voice_frames = 0
-                    start_prediction(np.concatenate(sentence[-max_interval_frames:]), final=False)
+                    start_prediction(
+                        np.concatenate(sentence[-max_interval_frames:]), segment_id, final=False
+                    )
 
     except WebSocketDisconnect:
         pass

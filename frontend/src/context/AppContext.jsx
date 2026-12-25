@@ -10,10 +10,10 @@ import {
 } from '../data/themeConfig';
 import { playButtonSound } from '../utils/soundEngine';
 import { MoodioAudioStreamClient } from '../utils/audioStreamClient';
+import { countEmotions, upsertEntry } from '../utils/liveEntries';
 
 const AppContext = createContext(null);
 
-const INITIAL_COUNTERS = { Happy: 0, Sad: 0, Angry: 0, Neutral: 0 };
 const INITIAL_PROBS = { Happy: 0, Sad: 0, Angry: 0, Neutral: 0 };
 
 function formatNowTime() {
@@ -48,7 +48,7 @@ export function AppProvider({ children }) {
   });
   const [transcripts, setTranscripts] = useState([]);
   const [eventLogs, setEventLogs] = useState([]);
-  const [counters, setCounters] = useState(INITIAL_COUNTERS);
+  const counters = useMemo(() => countEmotions(eventLogs), [eventLogs]);
 
   // Real-time stream configuration
   const [settings, setSettings] = useState({
@@ -60,7 +60,7 @@ export function AppProvider({ children }) {
   const [activeModal, setActiveModal] = useState(null); // null | 'mic_error'
 
   const streamClientRef = useRef(null);
-  const lastLiveTranscriptRef = useRef('');
+  const lastLiveEntryRef = useRef({ id: null, text: '' });
 
   useEffect(() => () => {
     const client = streamClientRef.current;
@@ -194,7 +194,9 @@ export function AppProvider({ children }) {
 
   const startLiveRecording = async () => {
     if (streamClientRef.current) return;
-    lastLiveTranscriptRef.current = '';
+    lastLiveEntryRef.current = { id: null, text: '' };
+    const sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    let entryCount = 0;
     setLiveConnectionError(false);
     setLiveStatus('connecting');
 
@@ -205,7 +207,6 @@ export function AppProvider({ children }) {
       onPrediction: (pred) => {
         if (streamClientRef.current !== client) return;
         const timestamp = formatNowTime();
-        const entryId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
         setCurrentEmotion({
           label: pred.label,
@@ -216,40 +217,41 @@ export function AppProvider({ children }) {
         if (pred.log_transcript === false) return;
 
         const cleanText = String(pred.transcript || '').trim();
-        const isDuplicateText =
-          cleanText && cleanText.toLowerCase() === lastLiveTranscriptRef.current.toLowerCase();
+        const lastEntry = lastLiveEntryRef.current;
+        // Results for the same speech share a segment ID and update one entry.
+        // Backends without segment IDs keep adding an entry per result.
+        entryCount += 1;
+        const entryId =
+          pred.segment_id === undefined
+            ? `${sessionId}-r${entryCount}`
+            : `${sessionId}-s${pred.segment_id}`;
+        const isUpdate = entryId === lastEntry.id;
+        const isDuplicateText = cleanText.toLowerCase() === lastEntry.text.toLowerCase();
 
-        if (cleanText && !isDuplicateText) {
-          lastLiveTranscriptRef.current = cleanText;
+        if (cleanText && (isUpdate || !isDuplicateText)) {
+          lastLiveEntryRef.current = { id: entryId, text: cleanText };
 
-          setTranscripts((prev) => [
-            {
+          setTranscripts((prev) =>
+            upsertEntry(prev, {
               id: entryId,
               timestamp,
               speaker: 'USER',
               emotion: pred.label,
               confidence: pred.confidence,
               text: cleanText,
-            },
-            ...prev,
-          ]);
+            })
+          );
 
-          setCounters((prev) => ({
-            ...prev,
-            [pred.label]: (prev[pred.label] || 0) + 1,
-          }));
-
-          setEventLogs((prev) => [
-            {
+          setEventLogs((prev) =>
+            upsertEntry(prev, {
               id: entryId,
               timestamp,
               source: 'USER',
               emotion: pred.label,
               confidence: pred.confidence,
               transcript: cleanText,
-            },
-            ...prev,
-          ]);
+            })
+          );
         }
       },
       onClose: () => {
