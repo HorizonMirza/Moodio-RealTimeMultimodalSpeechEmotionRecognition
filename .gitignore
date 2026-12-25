@@ -16,3 +16,14 @@ __pycache__
 train_images_labels_targets.tar
 *.egg-info/
 docs
+
+# Frontend
+node_modules/
+/frontend/dist/
+.vite/
+.vercel/
+*.local
+
+# Model files other than the included checkpoint
+/backend/checkpoints/*
+!/backend/checkpoints/best_multimodal_ser.pth
