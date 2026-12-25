@@ -61,6 +61,7 @@ export function AppProvider({ children }) {
 
   const streamClientRef = useRef(null);
   const lastLiveEntryRef = useRef({ id: null, text: '' });
+  const recordingCountRef = useRef(0);
 
   useEffect(() => () => {
     const client = streamClientRef.current;
@@ -195,7 +196,8 @@ export function AppProvider({ children }) {
   const startLiveRecording = async () => {
     if (streamClientRef.current) return;
     lastLiveEntryRef.current = { id: null, text: '' };
-    const sessionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    recordingCountRef.current += 1;
+    const recording = recordingCountRef.current;
     let entryCount = 0;
     setLiveConnectionError(false);
     setLiveStatus('connecting');
@@ -223,8 +225,8 @@ export function AppProvider({ children }) {
         entryCount += 1;
         const entryId =
           pred.segment_id === undefined
-            ? `${sessionId}-r${entryCount}`
-            : `${sessionId}-s${pred.segment_id}`;
+            ? `${recording}-r${entryCount}`
+            : `${recording}-s${pred.segment_id}`;
         const isUpdate = entryId === lastEntry.id;
         const isDuplicateText = cleanText.toLowerCase() === lastEntry.text.toLowerCase();
 
