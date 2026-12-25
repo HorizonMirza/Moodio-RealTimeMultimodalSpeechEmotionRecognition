@@ -10,18 +10,18 @@
       <sub><b>Welcome Screen</b></sub>
     </td>
     <td width="50%" align="center">
-      <img src="documentation/screenshots/notfound.png" alt="Moodio 404 Page" width="100%" /><br />
-      <sub><b>404 Page</b></sub>
+      <img src="documentation/screenshots/dashboard.png" alt="Moodio Live Dashboard" width="100%" /><br />
+      <sub><b>Live Dashboard</b></sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="documentation/screenshots/dashboard.png" alt="Moodio Live Dashboard with sample data" width="100%" /><br />
-      <sub><b>Live Dashboard (sample data)</b></sub>
+      <img src="documentation/screenshots/notfound.png" alt="Moodio 404 Page" width="100%" /><br />
+      <sub><b>404 Page</b></sub>
     </td>
     <td width="50%" align="center">
-      <img src="documentation/screenshots/light.png" alt="Moodio Light Mode in Indonesian with sample data" width="100%" /><br />
-      <sub><b>Light Mode in Indonesian (sample data)</b></sub>
+      <img src="documentation/screenshots/light.png" alt="Moodio Light Mode in Indonesian" width="100%" /><br />
+      <sub><b>Light Mode in Indonesian</b></sub>
     </td>
   </tr>
 </table>
