@@ -52,32 +52,32 @@ Fusion model on IEMOCAP session 5, used for validation (1,241 samples):
 
 ```text
 Moodio-RealTimeMultimodalSpeechEmotionRecognition/
-├── backend/                             # FastAPI + WebSocket inference server
-│   ├── checkpoints/                     # Trained emotion model
-│   ├── server.py                        # Health check & live audio stream (/ws/stream)
-│   ├── service.py                       # Model loading & prediction
-│   ├── speech_frames.py                 # Voice activity detection
-│   ├── funnel_gateway.py                # Public gateway for the website
-│   ├── dashboard_api.py                 # API for the local dashboard
-│   ├── local_dashboard.py               # Starts the dashboard & model on Windows
-│   ├── config.py                        # Server settings
-│   └── requirements.txt                 # Server dependencies
-├── frontend/                            # React + Vite web dashboard
-│   ├── public/                          # Favicon & customer service video
+├── backend/                            # FastAPI + WebSocket inference server
+│   ├── checkpoints/                    # Trained emotion model
+│   ├── server.py                       # Health check & live audio stream (/ws/stream)
+│   ├── service.py                      # Model loading & prediction
+│   ├── speech_frames.py                # Voice activity detection
+│   ├── funnel_gateway.py               # Public gateway for the website
+│   ├── dashboard_api.py                # API for the local dashboard
+│   ├── local_dashboard.py              # Starts the dashboard & model on Windows
+│   ├── config.py                       # Server settings
+│   └── requirements.txt                # Server dependencies
+├── frontend/                           # React + Vite web dashboard
+│   ├── public/                         # Favicon & customer service video
 │   ├── src/
-│   │   ├── components/                  # Welcome, top bar, controls, results & dialogs
-│   │   ├── context/AppContext.jsx       # Routing, theme & live session state
-│   │   ├── data/                        # Emotion colors & theme palettes
-│   │   ├── i18n/translations.js         # Complete EN / ID dictionary
-│   │   ├── pages/                       # Welcome, dashboard & 404
-│   │   ├── utils/                       # Audio streaming, transcript log, Excel & sounds
-│   │   ├── App.jsx                      # Page switcher
-│   │   ├── main.jsx                     # React entry point
-│   │   └── index.css                    # Theme styles & transitions
-│   ├── index.html                       # HTML entry page
-│   ├── package.json                     # Dependencies & scripts
-│   ├── *.config.js                      # Vite, Tailwind & PostCSS settings
-│   └── vercel.json                      # SPA rewrite rules for Vercel
+│   │   ├── components/                 # Welcome, top bar, controls, results & dialogs
+│   │   ├── context/AppContext.jsx      # Routing, theme & live session state
+│   │   ├── data/                       # Emotion colors & theme palettes
+│   │   ├── i18n/translations.js        # Complete EN / ID dictionary
+│   │   ├── pages/                      # Welcome, dashboard & 404
+│   │   ├── utils/                      # Audio streaming, transcript log, Excel & sounds
+│   │   ├── App.jsx                     # Page switcher
+│   │   ├── main.jsx                    # React entry point
+│   │   └── index.css                   # Theme styles & transitions
+│   ├── index.html                      # HTML entry page
+│   ├── package.json                    # Dependencies & scripts
+│   ├── *.config.js                     # Vite, Tailwind & PostCSS settings
+│   └── vercel.json                     # SPA rewrite rules for Vercel
 ├── model/                              # Emotion model code
 │   ├── config/                         # Training configurations (V1 & V2)
 │   ├── inference/                      # Inference engine used by the backend
@@ -97,13 +97,13 @@ Moodio-RealTimeMultimodalSpeechEmotionRecognition/
 │       ├── Buka Moodio.cmd             # Local dashboard on the CPU
 │       ├── Buka Moodio Publik.cmd      # Local model for the public website
 │       └── Buka Moodio GPU Lokal.cmd   # Local dashboard on an NVIDIA GPU
-├── documentation/                       # Project docs & visual guides
-│   ├── Manual Book - Moodio.pdf         # User manual, 12 pages (Bahasa Indonesia)
-│   ├── screenshots/                     # Images shown in this README
-│   ├── DEPLOYMENT.md                    # Local & production deployment guide
-│   └── EVALUATION.md                    # Training, accuracy & speed measurement
-├── LICENSE                              # MIT License
-└── README.md                            # Project overview
+├── documentation/                      # Project docs & visual guides
+│   ├── Manual Book - Moodio.pdf        # User manual, 12 pages (Bahasa Indonesia)
+│   ├── screenshots/                    # Images shown in this README
+│   ├── DEPLOYMENT.md                   # Local & production deployment guide
+│   └── EVALUATION.md                   # Training, accuracy & speed measurement
+├── LICENSE                             # MIT License
+└── README.md                           # Project overview
 ```
 
 Model and training code from [MMADUs/Multimodal_SER](https://github.com/MMADUs/Multimodal_SER).
