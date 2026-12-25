@@ -59,7 +59,7 @@ Moodio-RealTimeMultimodalSpeechEmotionRecognition/
 │   ├── speech_frames.py                 # Voice activity detection
 │   ├── funnel_gateway.py                # Public gateway for the website
 │   ├── dashboard_api.py                 # API for the local dashboard
-│   ├── local_dashboard.py               # Windows launcher
+│   ├── local_dashboard.py               # Starts the dashboard & model on Windows
 │   ├── config.py                        # Server settings
 │   └── requirements.txt                 # Server dependencies
 ├── frontend/                            # React + Vite web dashboard
@@ -78,18 +78,25 @@ Moodio-RealTimeMultimodalSpeechEmotionRecognition/
 │   ├── package.json                     # Dependencies & scripts
 │   ├── *.config.js                      # Vite, Tailwind & PostCSS settings
 │   └── vercel.json                      # SPA rewrite rules for Vercel
-├── model/                               # Emotion model code
-│   ├── config/                          # Training configurations (V1 & V2)
-│   ├── inference/                       # Inference engine used by the backend
-│   ├── notebooks/                       # IEMOCAP & customer call evaluation
-│   ├── src/                             # Model, preprocessing & training code
-│   ├── main.py                          # Training command
-│   ├── benchmark.py                     # Speed benchmark
-│   └── pyproject.toml                   # Python package & dependencies
-├── deploy/
-│   ├── awan/                            # Docker image for the production VPS
-│   ├── local-gpu/                       # Windows setup for NVIDIA GPUs
-│   └── windows/                         # Buka Moodio launchers (CPU, public & GPU)
+├── model/                              # Emotion model code
+│   ├── config/                         # Training configurations (V1 & V2)
+│   ├── inference/                      # Inference engine used by the backend
+│   ├── notebooks/                      # IEMOCAP & customer call evaluation
+│   ├── src/                            # Training code
+│   │   ├── modules_v1/                 # First model version
+│   │   ├── modules_v2/                 # Current model version
+│   │   ├── preprocessing/              # Audio preparation, features & datasets
+│   │   └── trainer.py                  # Training loop
+│   ├── main.py                         # Training command
+│   ├── benchmark.py                    # Speed benchmark
+│   └── pyproject.toml                  # Python package & dependencies
+├── deploy/                             # Files for running Moodio
+│   ├── awan/                           # Docker image for the production VPS
+│   ├── local-gpu/                      # Windows setup for NVIDIA GPUs
+│   └── windows/                        # Double-click launchers
+│       ├── Buka Moodio.cmd             # Local dashboard on the CPU
+│       ├── Buka Moodio Publik.cmd      # Local model for the public website
+│       └── Buka Moodio GPU Lokal.cmd   # Local dashboard on an NVIDIA GPU
 ├── documentation/                       # Project docs & visual guides
 │   ├── Manual Book - Moodio.pdf         # User manual, 12 pages (Bahasa Indonesia)
 │   ├── screenshots/                     # Images shown in this README
