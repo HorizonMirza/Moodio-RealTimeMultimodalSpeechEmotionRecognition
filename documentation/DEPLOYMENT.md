@@ -24,7 +24,7 @@ The current server runs Ubuntu 24.04 with 2 vCPU and 4 GB of RAM. It needs Docke
 
 Build the image from the root of a Git checkout. The build downloads every model, including multilingual Whisper `base`.
 ```bash
-git archive HEAD backend config inference src deploy/awan LICENSE |
+git archive HEAD backend model deploy/awan LICENSE |
   docker build -f deploy/awan/Dockerfile -t moodio-backend:awan -
 ```
 
@@ -63,7 +63,7 @@ Start the backend.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .
+pip install -e ./model
 pip install -r backend/requirements.txt
 uvicorn backend.server:app --host 127.0.0.1 --port 8008
 ```
@@ -90,7 +90,7 @@ All of these environment variables are optional.
 | `MOODIO_CONTEXT_SEC` | `6.0` | Audio context in seconds |
 
 ## 3. Run on Windows
-The launchers in the repository root start the website and the model together.
+The launchers in `deploy/windows/` start the website and the model together.
 
 | Launcher | Use |
 |---|---|
@@ -102,7 +102,7 @@ The launchers in the repository root start the website and the model together.
 Run these commands once in PowerShell. Leave `VITE_BACKEND_URL` unset.
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install -e ./model
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
 npm --prefix frontend run build

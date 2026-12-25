@@ -1,7 +1,7 @@
 # EVALUATION.md — Model Training & Measured Results
 
 ## 1. Emotion Accuracy
-These results are for the included checkpoint, `backend/checkpoints/best_multimodal_ser.pth`. They come from [the evaluation notebook](../notebooks/iemocap_call_center_evaluation.ipynb).
+These results are for the included checkpoint, `backend/checkpoints/best_multimodal_ser.pth`. They come from [the evaluation notebook](../model/notebooks/iemocap_call_center_evaluation.ipynb).
 
 ### IEMOCAP session 5
 The model was trained on sessions 1 to 4. Session 5 (1,241 samples) was also used to pick the best epoch, so these are validation results.
@@ -28,7 +28,7 @@ The same model was tested on 16 customer calls without fine-tuning, using suppli
 The emotion model was trained on English speech. Its accuracy for Indonesian has not been measured.
 
 ## 2. Speed
-Run the benchmark in PowerShell. `.output/` and `.dataset/` are not included in this repository.
+Run the benchmark in PowerShell from the `model/` folder. `.output/` and `.dataset/` belong in that folder and are not included in this repository.
 
 ```powershell
 python benchmark.py ".output/multimodal_ser_v2_plus/pretraining/pretraining_full_train_sessions_1-2-3-4_validation_session_5/training/best_multimodal_ser.pth" `
@@ -76,7 +76,7 @@ python benchmark.py ".output/multimodal_ser_v2_plus/pretraining/pretraining_full
 ```
 
 ## 3. Training
-Inspect the CLI without loading models:
+Run these commands from the `model/` folder. Inspect the CLI without loading models:
 
 ```bash
 python main.py --help
@@ -93,7 +93,7 @@ Fine-tune on the call-center data, starting from the checkpoint tracked in this
 repository. Omit the last option to use the output of the pretraining command:
 
 ```bash
-python main.py --stage fine_tuning --finetuning-config config/default_v2_finetuning.json --finetuning-pretraining-checkpoint backend/checkpoints/best_multimodal_ser.pth
+python main.py --stage fine_tuning --finetuning-config config/default_v2_finetuning.json --finetuning-pretraining-checkpoint ../backend/checkpoints/best_multimodal_ser.pth
 ```
 
 The architecture and encoder settings in the pretraining and fine-tuning configs

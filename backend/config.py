@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+MODEL_DIR = REPO_ROOT / "model"
 BACKEND_DIR = Path(__file__).resolve().parent
 CHECKPOINTS_DIR = BACKEND_DIR / "checkpoints"
 
@@ -20,7 +21,7 @@ PUBLIC_DASHBOARD_ORIGIN = os.getenv(
 ).rstrip("/")
 
 DEFAULT_PRETRAINING_CKPT = (
-    REPO_ROOT
+    MODEL_DIR
     / ".output"
     / "multimodal_ser_v2_plus"
     / "pretraining"

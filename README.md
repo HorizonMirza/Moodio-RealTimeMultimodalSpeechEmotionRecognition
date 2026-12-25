@@ -78,22 +78,23 @@ Moodio-RealTimeMultimodalSpeechEmotionRecognition/
 │   ├── package.json                     # Dependencies & scripts
 │   ├── *.config.js                      # Vite, Tailwind & PostCSS settings
 │   └── vercel.json                      # SPA rewrite rules for Vercel
+├── model/                               # Emotion model code
+│   ├── config/                          # Training configurations (V1 & V2)
+│   ├── inference/                       # Inference engine used by the backend
+│   ├── notebooks/                       # IEMOCAP & customer call evaluation
+│   ├── src/                             # Model, preprocessing & training code
+│   ├── main.py                          # Training command
+│   ├── benchmark.py                     # Speed benchmark
+│   └── pyproject.toml                   # Python package & dependencies
 ├── deploy/
 │   ├── awan/                            # Docker image for the production VPS
-│   └── local-gpu/                       # Windows setup for NVIDIA GPUs
-├── inference/                           # Inference engine used by the backend
-├── src/                                 # Model, preprocessing & training code
-├── config/                              # Training configurations (V1 & V2)
-├── notebooks/                           # IEMOCAP & customer call evaluation
+│   ├── local-gpu/                       # Windows setup for NVIDIA GPUs
+│   └── windows/                         # Buka Moodio launchers (CPU, public & GPU)
 ├── documentation/                       # Project docs & visual guides
 │   ├── Manual Book - Moodio.pdf         # User manual, 12 pages (Bahasa Indonesia)
 │   ├── screenshots/                     # Images shown in this README
 │   ├── DEPLOYMENT.md                    # Local & production deployment guide
 │   └── EVALUATION.md                    # Training, accuracy & speed measurement
-├── Buka Moodio*.cmd                     # Windows launchers (CPU, public & GPU)
-├── main.py                              # Training command
-├── benchmark.py                         # Speed benchmark
-├── pyproject.toml                       # Python package & dependencies
 ├── LICENSE                              # MIT License
 └── README.md                            # Project overview
 ```

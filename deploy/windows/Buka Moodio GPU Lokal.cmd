@@ -7,7 +7,8 @@ if /i "%~1"=="--prepare-models" goto launch
 goto usage
 
 :launch
-set "MOODIO_RUNTIME_DIR=%~dp0.moodio-runtime\local-gpu"
+for %%I in ("%~dp0..\..") do set "MOODIO_ROOT=%%~fI"
+set "MOODIO_RUNTIME_DIR=%MOODIO_ROOT%\.moodio-runtime\local-gpu"
 set "MOODIO_GPU_PYTHON=%MOODIO_RUNTIME_DIR%\.venv\Scripts\python.exe"
 set "MOODIO_FRONTEND_DIST=%MOODIO_RUNTIME_DIR%\frontend"
 if not exist "%MOODIO_GPU_PYTHON%" goto setup
@@ -19,7 +20,7 @@ set "MOODIO_FEATURE_PRECISION=fp32"
 set "MOODIO_WHISPER_PRECISION=fp32"
 set "MOODIO_WHISPER_MODEL=base"
 set "MOODIO_WHISPER_BEAM_SIZE=3"
-set "MOODIO_CHECKPOINT_PATH=%~dp0backend\checkpoints\best_multimodal_ser.pth"
+set "MOODIO_CHECKPOINT_PATH=%MOODIO_ROOT%\backend\checkpoints\best_multimodal_ser.pth"
 set "XDG_CACHE_HOME=%MOODIO_RUNTIME_DIR%\cache"
 set "HF_HOME=%XDG_CACHE_HOME%\huggingface"
 set "MPLCONFIGDIR=%XDG_CACHE_HOME%\matplotlib"
@@ -27,7 +28,7 @@ set "HF_HUB_OFFLINE=1"
 set "TRANSFORMERS_OFFLINE=1"
 set "OMP_NUM_THREADS=2"
 set "MKL_NUM_THREADS=2"
-pushd "%~dp0" || exit /b 1
+pushd "%MOODIO_ROOT%" || exit /b 1
 if /i "%~1"=="--prepare-models" goto prepare
 "%MOODIO_GPU_PYTHON%" -B -m backend.local_dashboard %*
 goto finish

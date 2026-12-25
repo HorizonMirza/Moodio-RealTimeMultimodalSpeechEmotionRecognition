@@ -67,5 +67,5 @@ try {
     $env:VITE_BACKEND_URL = $previousBackend
 }
 
-Invoke-Checked (Join-Path $repo 'Buka Moodio GPU Lokal.cmd') @('--prepare-models')
-Write-Output 'Instalasi selesai. Buka Buka Moodio GPU Lokal.cmd untuk menjalankan dashboard.'
+Invoke-Checked (Join-Path $repo 'deploy/windows/Buka Moodio GPU Lokal.cmd') @('--prepare-models')
+Write-Output 'Instalasi selesai. Buka deploy\windows\Buka Moodio GPU Lokal.cmd untuk menjalankan dashboard.'

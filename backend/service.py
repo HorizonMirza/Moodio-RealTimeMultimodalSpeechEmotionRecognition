@@ -9,11 +9,11 @@ from typing import Any
 
 import numpy as np
 
-from backend.config import BackendSettings, REPO_ROOT, discover_checkpoint_path
+from backend.config import BackendSettings, MODEL_DIR, discover_checkpoint_path
 
-# Ensure repository root is importable without modifying existing repo files
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+# The inference, src, and config packages live in the model folder.
+if str(MODEL_DIR) not in sys.path:
+    sys.path.insert(0, str(MODEL_DIR))
 
 
 UI_EMOTION_ORDER = ("Happy", "Sad", "Angry", "Neutral")

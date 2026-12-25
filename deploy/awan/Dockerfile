@@ -26,9 +26,7 @@ RUN pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch
        'scikit-learn>=1.4,<2' 'transformers>=4.40,<6'
 
 COPY backend/ backend/
-COPY config/ config/
-COPY inference/ inference/
-COPY src/ src/
+COPY model/ model/
 COPY LICENSE .
 COPY deploy/awan/run.py deploy/awan/warm_dashboard.py deploy/awan/warmup.wav ./
 

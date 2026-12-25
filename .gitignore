@@ -9,8 +9,8 @@
 .env
 .env.*
 !.env.example
-/build/
-/dist/
+/model/build/
+/model/dist/
 __pycache__
 *.py[cod]
 train_images_labels_targets.tar
