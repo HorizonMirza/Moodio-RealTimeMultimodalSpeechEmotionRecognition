@@ -1,3 +1,52 @@
+# Moodio
+
+Moodio is a dashboard for monitoring customer service conversations. It
+transcribes speech from the microphone and labels each utterance as **Happy**,
+**Sad**, **Angry**, or **Neutral** in real time, in English or Indonesian.
+
+[Live dashboard](https://moodio-cs.vercel.app) ·
+[Releases](https://github.com/HorizonMirza/Moodio-RealTimeMultimodalSpeechEmotionRecognition/releases) ·
+[User manual (PDF)](Manual%20Book%20-%20Moodio.pdf)
+
+## How it works
+
+1. The browser streams microphone audio to the backend over a WebSocket.
+2. Voice activity detection finds speech, and Whisper transcribes it.
+3. WavLM, DistilBERT, and prosody features feed a fusion model that predicts the
+   emotion.
+4. The dashboard shows the emotion, the transcript, and the totals, and exports
+   the log to Excel.
+
+**Interval** mode updates the result while someone is speaking. **Sentence** mode
+adds one result after each pause.
+
+## Run Moodio
+
+| Where | Guide |
+| --- | --- |
+| Local development | [backend/README.md](backend/README.md) and [frontend/README.md](frontend/README.md) |
+| Windows | [backend/WINDOWS.md](backend/WINDOWS.md) |
+| Windows with an NVIDIA GPU | [deploy/local-gpu/SETUP.md](deploy/local-gpu/SETUP.md) |
+| Linux server with Docker | [deploy/awan/README.md](deploy/awan/README.md) |
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `frontend/` | React dashboard |
+| `backend/` | FastAPI and WebSocket server, and the trained checkpoint |
+| `deploy/` | Docker and Windows GPU setup |
+| `inference/` | Inference engine |
+| `src/`, `config/`, `main.py` | Model, preprocessing, and training |
+| `notebooks/`, `benchmark.py` | Experiments and latency benchmark |
+
+The model and training code come from
+[MMADUs/Multimodal_SER](https://github.com/MMADUs/Multimodal_SER). This repository
+adds the dashboard, the real-time backend, and the deployment setup. Both use the
+[MIT License](LICENSE).
+
+---
+
 # Multimodal Speech-Emotion Recognition
 
 Best model built for real

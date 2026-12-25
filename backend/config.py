@@ -22,7 +22,7 @@ PUBLIC_DASHBOARD_ORIGIN = os.getenv(
 DEFAULT_PRETRAINING_CKPT = (
     REPO_ROOT
     / ".output"
-    / "multimodal_ser_v2"
+    / "multimodal_ser_v2_plus"
     / "pretraining"
     / "pretraining_full_train_sessions_1-2-3-4_validation_session_5"
     / "training"
@@ -62,5 +62,4 @@ class BackendSettings:
     whisper_model: str = os.getenv("MOODIO_WHISPER_MODEL", "base")
     whisper_beam_size: int = int(os.getenv("MOODIO_WHISPER_BEAM_SIZE", "3"))
     silence_rms_threshold: float = float(os.getenv("MOODIO_SILENCE_RMS", "0.006"))
-    min_audio_seconds: float = float(os.getenv("MOODIO_MIN_AUDIO_SEC", "0.5"))
     context_window_seconds: float = float(os.getenv("MOODIO_CONTEXT_SEC", "6.0"))

@@ -1,11 +1,8 @@
-# Moodio Model Checkpoints
+# Checkpoint model
 
-Letakkan file checkpoint hasil training model V2 IEMOCAP (4 emosi: `angry`, `happy`, `sad`, `neutral`) ke dalam folder ini, misalnya:
+`best_multimodal_ser.pth` adalah model V2 hasil pretraining IEMOCAP dengan empat
+emosi: `angry`, `happy`, `sad`, dan `neutral`. File ini ikut disimpan di Git dan
+dimuat otomatis saat backend dijalankan.
 
-```
-backend/checkpoints/best_multimodal_ser.pth
-```
-
-Backend akan otomatis mendeteksi file `.pth` di folder ini saat dijalankan (atau Anda bisa mengatur environment variable `MOODIO_CHECKPOINT_PATH` ke lokasi file `.pth` di komputer Anda).
-
-> File `.pth` di folder ini otomatis di-ignore oleh Git agar tidak ikut ter-push ke GitHub.
+Untuk memakai model lain, isi `MOODIO_CHECKPOINT_PATH` dengan lokasi file `.pth`.
+Checkpoint lain di folder ini diabaikan oleh Git.

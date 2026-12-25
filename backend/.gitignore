@@ -1,4 +1,4 @@
-# Ignore temporary/extra model checkpoints, keep production best_multimodal_ser.pth tracked for cloud deploy
+# Only the production checkpoint is tracked
 checkpoints/*.pth
 !checkpoints/best_multimodal_ser.pth
 checkpoints/*.pt

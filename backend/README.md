@@ -1,32 +1,59 @@
-# Moodio Real-Time Inference Backend
+# Backend Moodio
 
-Server FastAPI + WebSocket yang menghubungkan `frontend/` langsung ke `inference/engine.py` (`SERInferenceEngine`) **tanpa mengubah file training/model yang sudah ada di repository**.
+Server FastAPI dan WebSocket yang menerima audio mikrofon dari `frontend/`,
+membuat transkrip, dan memprediksi emosi `angry`, `happy`, `sad`, atau `neutral`
+melalui `SERInferenceEngine` di `inference/engine.py`.
 
-## 1. Letakkan File Model (`.pth`)
-Taruh file checkpoint hasil pretraining IEMOCAP (4 emosi: `angry`, `happy`, `sad`, `neutral`) ke:
-```
-backend/checkpoints/best_multimodal_ser.pth
-```
-*(Atau atur environment variable `MOODIO_CHECKPOINT_PATH=/path/to/best_multimodal_ser.pth`)*
+## Menjalankan untuk pengembangan
 
-## 2. Install Dependency Backend
-Jalankan dari folder root repository:
-```powershell
+Siapkan Python 3.11 atau lebih baru dan Node.js. Jalankan dari folder utama
+repository:
+
+```bash
+pip install -e .
 pip install -r backend/requirements.txt
-```
-*(Pastikan dependency model utama dari `pyproject.toml` seperti `torch`, `transformers`, `openai-whisper`, `librosa` juga sudah terpasang di environment Python Anda.)*
-
-## 3. Jalankan Server Backend
-Jalankan dari folder root repository:
-```powershell
 uvicorn backend.server:app --host 127.0.0.1 --port 8008
 ```
 
-## 4. Jalankan Frontend
-Di terminal terpisah:
-```powershell
-cd frontend
-npm run dev
+Checkpoint model sudah tersedia di `backend/checkpoints/`. Saat pertama kali
+berjalan, server mengunduh model publik WavLM, DistilBERT, dan Whisper. Server
+siap jika `http://127.0.0.1:8008/api/health` menampilkan `"model_loaded": true`.
+
+Jalankan frontend di terminal lain, lalu buka `http://localhost:5173/app`:
+
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run dev
 ```
-- Jika backend aktif & file `.pth` terdeteksi (`GET http://127.0.0.1:8008/api/health` → `"model_loaded": true`), tombol **`START MIC`** otomatis merekam mikrofon asli (PCM 16kHz) dan mengirimkannya lewat WebSocket `ws://127.0.0.1:8008/ws/stream` ke model `SERInferenceEngine`.
-- Jika backend belum dijalankan atau file `.pth` belum ditaruh di `backend/checkpoints/`, frontend otomatis fallback ke mode simulasi demo agar UI tetap bisa digunakan dengan lancar.
+
+## Alamat API
+
+| Alamat | Fungsi |
+| --- | --- |
+| `GET /api/health` | Status server dan model |
+| `WS /ws/stream` | Audio PCM float32 masuk, transkrip dan emosi keluar |
+| `POST /api/predict/pcm` | Prediksi satu potongan audio |
+| `POST /api/reload` | Memuat ulang checkpoint |
+
+Server ini tidak memakai autentikasi. Jangan membukanya langsung ke internet.
+Untuk akses publik gunakan `backend/funnel_gateway.py`, yang hanya meneruskan
+`/api/health` dan `/ws/stream` dari dashboard Moodio.
+
+## Pengaturan
+
+Semua pengaturan bersifat opsional dan dibaca dari environment variable.
+
+| Nama | Bawaan | Fungsi |
+| --- | --- | --- |
+| `MOODIO_CHECKPOINT_PATH` | `backend/checkpoints/best_multimodal_ser.pth` | Lokasi checkpoint |
+| `MOODIO_DEVICE` | `auto` | `auto`, `cpu`, atau `cuda` |
+| `MOODIO_WHISPER_MODEL` | `base` | Model Whisper |
+| `MOODIO_WHISPER_BEAM_SIZE` | `3` | Lebar pencarian Whisper |
+| `MOODIO_SILENCE_RMS` | `0.006` | Batas volume yang dianggap hening |
+| `MOODIO_CONTEXT_SEC` | `6.0` | Panjang konteks audio dalam detik |
+
+## Cara pemasangan lain
+
+- [Windows](WINDOWS.md)
+- [Windows dengan GPU NVIDIA](../deploy/local-gpu/SETUP.md)
+- [VPS dengan Docker](../deploy/awan/README.md)

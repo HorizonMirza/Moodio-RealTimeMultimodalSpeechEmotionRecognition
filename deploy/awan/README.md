@@ -32,6 +32,14 @@ curl -fsS http://127.0.0.1:18808/api/health
 sudo tailscale funnel --bg http://127.0.0.1:18808
 ```
 
+Setiap rilis juga menerbitkan image yang sama di GitHub Packages. Untuk
+memakainya tanpa build di VPS, unduh image lalu ganti nama image pada perintah
+`docker run` di atas.
+
+```bash
+docker pull ghcr.io/horizonmirza/moodio-backend:latest
+```
+
 Untuk menguji versi baru ketika backend produksi sudah aktif, gunakan nama
 container dan port loopback terpisah. Pindahkan koneksi publik setelah versi
 kandidat lulus pengujian.

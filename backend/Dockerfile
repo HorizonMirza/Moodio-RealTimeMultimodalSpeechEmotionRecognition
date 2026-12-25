@@ -1,5 +1,6 @@
-# Moodio Real-Time Multimodal SER Backend — Production Dockerfile
-# Optimized for Hugging Face Spaces Docker (16 GB RAM Free, port 7860) and any cloud container host.
+# Moodio backend for Hugging Face Spaces (Docker, port 7860).
+# This image serves the full API without the public gateway and transcribes English only.
+# For the production dashboard, use deploy/awan/Dockerfile.
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -24,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN useradd -m -u 1000 user
 WORKDIR /app
 
-# Install CPU-only PyTorch first (keeps Docker image lean & fast)
+# Install CPU-only PyTorch first to keep the image small
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
 
