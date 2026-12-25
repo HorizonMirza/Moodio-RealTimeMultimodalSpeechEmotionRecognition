@@ -28,9 +28,9 @@ git archive HEAD backend model deploy/awan LICENSE |
   docker build -f deploy/awan/Dockerfile -t moodio-backend:awan -
 ```
 
-Each release also publishes this image. To skip the build, pull it and use its name in the next command.
+The image for release `v1.0.0` is also on GitHub Packages. To use that version without building, pull it and use its name in the next command.
 ```bash
-docker pull ghcr.io/horizonmirza/moodio-backend:latest
+docker pull ghcr.io/horizonmirza/moodio-backend:1.0.0
 ```
 
 Start the container.
@@ -52,9 +52,6 @@ sudo tailscale funnel --bg http://127.0.0.1:18808
 Use the HTTPS address from `tailscale funnel status` as `VITE_BACKEND_URL`. The gateway accepts only `https://moodio-cs.vercel.app`. For another website address, set `MOODIO_PUBLIC_DASHBOARD_ORIGIN` on the container.
 
 To test a new version while the current one is running, use another container name and port. Move the public address after the new version works.
-
-### Releases
-Publish a GitHub release with a new tag such as `v1.0.1`. The [release workflow](../.github/workflows/release.yml) builds the image, checks that the model starts, and publishes it to GitHub Packages.
 
 ## 2. Run Locally
 You need Python 3.11 or newer and Node.js 20 or newer. Run the commands from the repository root. The checkpoint is included, and the first start downloads the public WavLM, DistilBERT, and Whisper models.
