@@ -44,14 +44,12 @@ function createPcmResampler(inputRate) {
 export class MoodioAudioStreamClient {
   constructor({
     onPrediction,
-    onError,
     onClose,
     slidingWindowSec = 2.0,
     detectionMode = 'interval',
     language = 'en',
   }) {
     this.onPrediction = onPrediction;
-    this.onError = onError;
     this.onClose = onClose;
     this.slidingWindowSec = slidingWindowSec;
     this.detectionMode = detectionMode;
@@ -129,8 +127,6 @@ export class MoodioAudioStreamClient {
             else reject(new Error('Moodio model is not ready'));
           } else if (msg.type === 'prediction') {
             this.onPrediction?.(msg);
-          } else if (msg.type === 'error') {
-            this.onError?.(msg.message || 'Backend inference error');
           }
         } catch {
           // Ignore malformed non-JSON messages

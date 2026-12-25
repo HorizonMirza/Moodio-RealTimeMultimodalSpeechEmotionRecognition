@@ -10,9 +10,8 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import numpy as np
-from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
 
 from backend.config import BackendSettings
 from backend.service import MoodioEngineService
@@ -59,49 +58,9 @@ app.add_middleware(
 )
 
 
-class ReloadRequest(BaseModel):
-    checkpoint_path: str | None = None
-
-
-@app.get("/")
-async def root_status() -> dict[str, Any]:
-    return {"service": "Moodio Real-Time Multimodal SER API", **engine_service.health()}
-
-
 @app.get("/api/health")
 async def get_health() -> dict[str, Any]:
     return engine_service.health()
-
-
-@app.post("/api/reload")
-async def reload_checkpoint(body: ReloadRequest | None = None) -> dict[str, Any]:
-    override = body.checkpoint_path if body else None
-    return await asyncio.to_thread(engine_service.load, override)
-
-
-@app.post("/api/predict/pcm")
-async def predict_pcm_http(
-    request: Request,
-    x_sample_rate: int = Header(default=16000),
-    x_transcript: str | None = Header(default=None),
-) -> dict[str, Any]:
-    raw_bytes = await request.body()
-    if not raw_bytes or len(raw_bytes) % 4 != 0:
-        raise HTTPException(
-            status_code=400,
-            detail="Body must contain little-endian float32 PCM samples (byte length divisible by 4).",
-        )
-
-    waveform = np.frombuffer(raw_bytes, dtype="<f4").copy()
-    result = await asyncio.to_thread(
-        engine_service.predict_pcm,
-        waveform,
-        x_sample_rate,
-        transcript=x_transcript,
-    )
-    if result.get("type") == "error":
-        raise HTTPException(status_code=503, detail=result.get("message"))
-    return result
 
 
 @app.websocket("/ws/stream")

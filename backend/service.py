@@ -74,16 +74,12 @@ class MoodioEngineService:
         self.checkpoint_path: Path | None = None
         self.load_error: str | None = None
 
-    def load(self, checkpoint_override: str | Path | None = None) -> dict[str, Any]:
-        """Load or reload SERInferenceEngine from the discovered .pth checkpoint."""
+    def load(self) -> dict[str, Any]:
+        """Load SERInferenceEngine from the discovered .pth checkpoint."""
         with self._lock:
             self._engine = None
             self.load_error = None
-            candidate = (
-                Path(checkpoint_override).expanduser().resolve()
-                if checkpoint_override
-                else discover_checkpoint_path()
-            )
+            candidate = discover_checkpoint_path()
             self.checkpoint_path = candidate
 
             if candidate is None or not candidate.is_file():
@@ -186,7 +182,6 @@ class MoodioEngineService:
         waveform: np.ndarray,
         sample_rate: int = 16000,
         *,
-        transcript: str | None = None,
         transcription_language: str | None = None,
         speech_verified: bool = False,
     ) -> dict[str, Any]:
@@ -211,7 +206,6 @@ class MoodioEngineService:
             prediction = self._engine.predict_waveform(
                 audio,
                 sample_rate=sample_rate,
-                transcript=transcript,
                 transcription_language=transcription_language,
             )
 
