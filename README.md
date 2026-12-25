@@ -64,6 +64,17 @@ validation session, with no IEMOCAP test split:
 python main.py --stage pretraining --pretraining-config config/default_v2_pretraining.json
 ```
 
+Fine-tune on the call-center data, starting from the checkpoint tracked in this
+repository. Omit the last option to use the output of the pretraining command:
+
+```bash
+python main.py --stage fine_tuning --finetuning-config config/default_v2_finetuning.json --finetuning-pretraining-checkpoint backend/checkpoints/best_multimodal_ser.pth
+```
+
+The architecture and encoder settings in the pretraining and fine-tuning configs
+must match. Fine-tuning also requires at least 30 samples and 10 distinct
+speakers per class.
+
 Frozen feature precision is configured independently for each upstream model:
 
 ```json
