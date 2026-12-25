@@ -1,8 +1,6 @@
 import React from 'react';
 
-/**
- * Locked Moodio Logo (#1 Classic 5-Bar Equalizer)
- */
+/** Moodio logo: five-bar equalizer. */
 export function MoodioLogo({ size = 20, useCurrentColor = false }) {
   const fill = useCurrentColor ? 'currentColor' : 'rgb(var(--m-accent))';
 

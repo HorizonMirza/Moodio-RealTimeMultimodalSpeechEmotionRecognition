@@ -1,13 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { translations } from '../i18n/translations';
-import {
-  ACCENT_THEME_VARS,
-  DARK_MODE_VARS,
-  LIGHT_MODE_VARS,
-  NUM_FONT_FAMILY,
-  RIM_STYLE,
-  UI_FONT_FAMILY,
-} from '../data/themeConfig';
+import { DARK_MODE_VARS, LIGHT_MODE_VARS } from '../data/themeConfig';
 import { playButtonSound } from '../utils/soundEngine';
 import { MoodioAudioStreamClient } from '../utils/audioStreamClient';
 import { countEmotions, upsertEntry } from '../utils/liveEntries';
@@ -132,17 +125,6 @@ export function AppProvider({ children }) {
     return () => document.removeEventListener('click', handleGlobalClick, true);
   }, [isMuted]);
 
-  // Apply locked design tokens & fonts once on mount
-  useEffect(() => {
-    const root = document.documentElement;
-    Object.entries(ACCENT_THEME_VARS).forEach(([key, val]) => {
-      root.style.setProperty(key, val);
-    });
-    root.setAttribute('data-rim-style', RIM_STYLE);
-    root.style.setProperty('--m-font-ui', UI_FONT_FAMILY);
-    root.style.setProperty('--m-font-num', NUM_FONT_FAMILY);
-  }, []);
-
   // Sync Dark / Light mode CSS variables and <html> class
   useEffect(() => {
     const modeVars = theme === 'dark' ? DARK_MODE_VARS : LIGHT_MODE_VARS;
@@ -156,7 +138,6 @@ export function AppProvider({ children }) {
     root.style.setProperty('--p-text', modeVars.text);
     root.style.setProperty('--p-muted', modeVars.muted);
     root.style.setProperty('--p-accent', modeVars.accent);
-    root.style.setProperty('--p-accent-soft', modeVars.accentSoft);
     root.style.setProperty('--p-accent-text', modeVars.accentText);
 
     if (theme === 'dark') root.classList.add('dark');
@@ -167,7 +148,7 @@ export function AppProvider({ children }) {
   const toggleLang = () => setLang((prev) => (prev === 'en' ? 'id' : 'en'));
   const toggleMute = () => setIsMuted((prev) => !prev);
 
-  // Dark <-> Light: Frosted Glass Blur Morph
+  // Dark <-> Light: blur transition
   const switchThemeWithTransition = () => {
     setSwitchBodyClass('');
     requestAnimationFrame(() => setSwitchBodyClass('sw-blur-body'));
@@ -175,7 +156,7 @@ export function AppProvider({ children }) {
     setTimeout(() => setSwitchBodyClass(''), 560);
   };
 
-  // EN <-> ID: Subtle Scale Pulse
+  // EN <-> ID: scale transition
   const switchLangWithTransition = () => {
     setSwitchBodyClass('');
     requestAnimationFrame(() => setSwitchBodyClass('sw-scale-body'));
@@ -289,7 +270,7 @@ export function AppProvider({ children }) {
   };
 
   const navigateWithTransition = (targetScreen) => {
-    setActiveTransition({ variant: 15, key: Date.now() });
+    setActiveTransition({ key: Date.now() });
     setTimeout(() => setScreen(targetScreen), 580);
     setTimeout(() => setActiveTransition(null), 1340);
   };
@@ -302,16 +283,13 @@ export function AppProvider({ children }) {
     () => ({
       t: translations[lang],
       lang,
-      toggleLang,
       switchLangWithTransition,
       theme,
-      toggleTheme,
       switchThemeWithTransition,
       switchBodyClass,
       activeTransition,
       navigateWithTransition,
       screen,
-      setScreen,
       isMuted,
       toggleMute,
       liveStatus,

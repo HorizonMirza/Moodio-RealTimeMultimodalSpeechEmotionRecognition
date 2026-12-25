@@ -237,9 +237,8 @@ function UnifiedTranscriptPanel() {
 }
 
 /**
- * Locked Final Responsive Layout #10:
- * - Desktop (lg+): Fixed 100vh, 4-Col Cinema Videos + Controls left, 8-Col Analytics & Live Transcript right
- * - Mobile (< lg): Smooth scroll, cameras hidden cleanly, Audio Config + Start Mic -> Emotion -> Counters -> Transcript
+ * Desktop: fixed-height grid with controls on the left and analytics on the right.
+ * Mobile: one scrolling column without the video slots.
  */
 export function UnifiedDashboardLayout() {
   return (

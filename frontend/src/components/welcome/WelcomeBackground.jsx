@@ -1,9 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 
-/**
- * Locked Background #5: Sunburst Rays matched to Neutral Carbon & Pure Off-White (Palette #9)
- */
+/** Sunburst background for the welcome and 404 pages. */
 export function WelcomeBackground() {
   const { theme } = useApp();
   const isDark = theme === 'dark';

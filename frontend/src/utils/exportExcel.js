@@ -13,11 +13,8 @@ const MONTHS_EN = [
   'December',
 ];
 
-/**
- * Exact requested filename format:
- * "Moodio - 18.08 - 11 December 2026.xlsx"
- */
-export function buildMoodioExcelFilename(date = new Date()) {
+/** Example: "Moodio - 18.08 - 11 December 2026.xlsx" */
+function buildMoodioExcelFilename(date = new Date()) {
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
   const day = date.getDate();
@@ -26,7 +23,7 @@ export function buildMoodioExcelFilename(date = new Date()) {
   return `Moodio - ${hh}.${mm} - ${day} ${month} ${year}.xlsx`;
 }
 
-// Pastel emotion cell fills (all text strictly pure black #000000)
+// Fill color of each emotion cell
 const EMOTION_CELL_FILL = {
   Happy: 'BAE6FD',
   Sad: 'FEF08A',
@@ -64,12 +61,7 @@ function computeStats(logs) {
 }
 
 /**
- * Final Locked Excel Export (Exact Blue Header Reference Layout):
- * - Font: Times New Roman throughout, strictly BLACK (#000000) & WHITE (#FFFFFF)
- * - Row 1: "Moodio - HH.MM - D Month YYYY" (white bold on #5B9BD5 blue banner)
- * - Row 2: Directly below Row 1 -> "NO | TIME | EMOTION | CONFIDENCE | TRANSCRIPT" (white bold on #8EA9DB)
- * - Rows 3..N: Compact data rows (zebra #FFFFFF / #ECFDF5, pastel emotion fill, black text)
- * - 1 blank spacer row, then KPI Summary Header (#CBD9F0 + black bold) and Values (#FFFFFF + black bold)
+ * Download the event log as an Excel file: title, table, then a summary row.
  */
 export async function exportEventLogsToExcel(eventLogs) {
   if (!eventLogs || eventLogs.length === 0) return;

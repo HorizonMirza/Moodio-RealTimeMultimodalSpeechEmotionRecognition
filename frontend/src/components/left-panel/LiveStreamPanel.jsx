@@ -3,13 +3,7 @@ import { useApp } from '../../context/AppContext';
 
 const WINDOW_OPTIONS = ['0.5s', '1.0s', '2.0s', '3.0s', '4.0s'];
 
-/**
- * Final Left Sidebar:
- * - Equal-height USER & CUSTOMER SERVICE Split Header Bar Monitor slots (50/50)
- * - Same exact header structure before AND after pressing START MIC (no CAM 01 / AGENT 02)
- * - Fixed AUDIO CONFIGURATION (0.5s / 1.0s / 2.0s)
- * - START MIC / STOP MIC button with hover sheen & lift effect
- */
+/** Left column: video slots, audio window, transcript mode, and the microphone button. */
 export function LiveStreamPanel() {
   const {
     t,
@@ -89,7 +83,7 @@ export function LiveStreamPanel() {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 lg:overflow-hidden">
-      {/* 1. USER Slot — Desktop only (hidden on mobile phones) */}
+      {/* User camera, desktop only */}
       <div
         data-video-slot="user-webcam"
         className={`hidden lg:flex relative flex-1 min-h-0 rounded-2xl ${surface} ${
@@ -137,9 +131,9 @@ export function LiveStreamPanel() {
         </div>
       </div>
 
-      {/* 2. CUSTOMER SERVICE Slot — Desktop only (hidden on mobile phones) */}
+      {/* Customer service video, desktop only */}
       <div
-        data-video-slot="cs-agent-dummy"
+        data-video-slot="cs-agent"
         className={`hidden lg:flex relative flex-1 min-h-0 rounded-2xl ${surface} ${
           isRecording ? 'border-mint-flat' : ''
         } flex-col transition-colors overflow-hidden`}
@@ -175,7 +169,7 @@ export function LiveStreamPanel() {
         </div>
       </div>
 
-      {/* 3. Fixed AUDIO CONFIGURATION Card — Unified Split Header Monitor matching all other cards */}
+      {/* Audio configuration */}
       <div
         className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px' }}
@@ -212,7 +206,7 @@ export function LiveStreamPanel() {
         </div>
       </div>
 
-      {/* 4. Fixed TRANSCRIPT MODE Card — Unified Split Header Monitor matching all other cards */}
+      {/* Transcript mode */}
       <div
         className={`shrink-0 rounded-2xl ${surface} flex flex-col overflow-hidden`}
         style={{ borderRadius: '10px' }}

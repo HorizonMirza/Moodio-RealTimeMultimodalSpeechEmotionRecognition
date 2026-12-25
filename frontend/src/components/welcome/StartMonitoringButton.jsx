@@ -1,8 +1,6 @@
 import React from 'react';
 
-/**
- * Locked Hover #4: Live Waveform Bars Activate (Glossy Emerald CTA matching Welcome Card)
- */
+/** Start button with waveform bars that move on hover. */
 export function StartMonitoringButton({ onClick, label = 'START MONITORING' }) {
   return (
     <button

@@ -3,10 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { MoodioLogo } from '../common/MoodioLogo';
 import { StartMonitoringButton } from './StartMonitoringButton';
 
-/**
- * Locked Form #5 (Offset Poster — Glossy Obsidian-Jade Card over Neutral Carbon Background)
- * Locked Subtitle #8: White -> Emerald -> White Shimmer
- */
+/** Welcome card with the product name, a short description, and the start button. */
 export function WelcomeCard({ onStart }) {
   const { theme, t } = useApp();
   const isDark = theme === 'dark';
@@ -21,7 +18,7 @@ export function WelcomeCard({ onStart }) {
 
   return (
     <div className="relative w-full max-w-lg">
-      {/* Offset Back Layer */}
+      {/* Offset layer behind the card */}
       <div
         className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rounded-lg border"
         style={
@@ -38,7 +35,7 @@ export function WelcomeCard({ onStart }) {
         aria-hidden="true"
       />
 
-      {/* Glossy Emerald-Rimmed Front Card */}
+      {/* Card */}
       <div
         className="relative rounded-lg border p-6 sm:p-9 flex flex-col items-center text-center gap-4 sm:gap-5"
         style={

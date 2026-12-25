@@ -1,30 +1,7 @@
 /**
- * Moodio Locked Production Design Tokens
- * - Accent: Electric Jade (#00E599 Dark / #059669 Light)
- * - Dark Mode: Soft Obsidian-Jade Welcome Match
- * - Light Mode: Cool Slate Mist
- * - Fonts: DM Sans (UI) + Sora (Numbers)
+ * Dashboard palettes, applied as --p-* CSS variables when the theme changes.
+ * Fonts and the --m-* accent palette are defined in index.css.
  */
-
-export const UI_FONT_FAMILY = '"DM Sans", sans-serif';
-export const NUM_FONT_FAMILY = '"Sora", sans-serif';
-export const RIM_STYLE = '4';
-
-export const ACCENT_THEME_VARS = {
-  '--m-canvas': '2 12 9',
-  '--m-surface': '5 26 19',
-  '--m-elevated': '10 61 44',
-  '--m-hairline': '17 97 71',
-  '--m-track': '14 74 54',
-  '--m-accent': '0 229 153',
-  '--m-accent-deep': '0 168 107',
-  '--m-text-mint': '201 255 234',
-  '--m-glow': 'rgba(0, 229, 153, 0.45)',
-  '--m-glow-strong': 'rgba(0, 229, 153, 0.72)',
-  '--m-ray-a': '#093426',
-  '--m-ray-b': '#041711',
-  '--m-ray-stroke': '#116147',
-};
 
 export const DARK_MODE_VARS = {
   canvas: '#121212',
@@ -37,7 +14,6 @@ export const DARK_MODE_VARS = {
   text: '#EFF6F3',
   muted: '#8FA49B',
   accent: '#00E599',
-  accentSoft: 'rgba(0, 229, 153, 0.14)',
   accentText: '#000000',
 };
 
@@ -51,6 +27,5 @@ export const LIGHT_MODE_VARS = {
   text: '#0F172A',
   muted: '#475569',
   accent: '#059669',
-  accentSoft: 'rgba(5,150,105,0.11)',
   accentText: '#FFFFFF',
 };

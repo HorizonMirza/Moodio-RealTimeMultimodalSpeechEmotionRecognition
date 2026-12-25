@@ -1,5 +1,4 @@
 {
-  "ignoreCommand": "test \"$(git log -1 --format=%s 2>/dev/null || printf '%s' \"$VERCEL_GIT_COMMIT_MESSAGE\")\" = '[NOVA] Patch Glob security advisory'",
   "rewrites": [
     {
       "source": "/(.*)",

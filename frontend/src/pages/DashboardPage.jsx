@@ -4,16 +4,12 @@ import { TopBar } from '../components/layout/TopBar';
 import { UnifiedDashboardLayout } from '../components/dashboard/DashboardLayout';
 import { MicPermissionModal } from '../components/modals/MicPermissionModal';
 
-/**
- * Final Responsive Dashboard Layout (#10 Cinema Video 4-Col + Unified Right 8-Col):
- * - Desktop (lg+): Fixed 100vh, pixel-perfect synced top-row height with USER slot
- * - Mobile (< lg): Smooth vertical scroll, cameras hidden cleanly, full touch-friendly controls
- */
+/** Dashboard page. On desktop, the top row follows the height of the user camera slot. */
 export function DashboardPage() {
   const { activeModal } = useApp();
   const rootRef = useRef(null);
 
-  // Sync top-row height with USER slot on desktop only; auto height on mobile
+  // Desktop only: mobile rows keep their automatic height
   useEffect(() => {
     const rootEl = rootRef.current;
     if (!rootEl) return undefined;
@@ -43,9 +39,7 @@ export function DashboardPage() {
   return (
     <div
       ref={rootRef}
-      data-dash-theme="5"
       data-palette-root="true"
-      data-welcome-match="true"
       className="relative min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden flex flex-col bg-light-canvas dark:bg-dark-canvas text-light-text-primary dark:text-dark-text-primary transition-colors duration-200"
     >
       <div className="relative z-10 flex-1 min-h-0 flex flex-col lg:overflow-hidden">

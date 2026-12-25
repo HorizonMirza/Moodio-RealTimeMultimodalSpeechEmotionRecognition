@@ -1,9 +1,7 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 
-/**
- * Locked Transition #15: Cinema Letterbox Bars (Slow, 1300ms) for Welcome <-> App
- */
+/** Shutter transition between pages (1300 ms). */
 export function TransitionOverlay() {
   const { activeTransition } = useApp();
   if (!activeTransition) return null;

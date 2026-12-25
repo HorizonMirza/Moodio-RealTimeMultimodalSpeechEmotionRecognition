@@ -1,11 +1,5 @@
-/**
- * Locked 4-Emotion Color Map:
- * - Happy: Blue
- * - Sad: Yellow
- * - Angry: Red
- * - Neutral: Green
- */
-export const EMOTION_COLORS = {
+/** Emotion colors: Happy blue, Sad yellow, Angry red, Neutral green. */
+const EMOTION_COLORS = {
   Happy: {
     hex: '#38BDF8',
     lightHex: '#0284C7',

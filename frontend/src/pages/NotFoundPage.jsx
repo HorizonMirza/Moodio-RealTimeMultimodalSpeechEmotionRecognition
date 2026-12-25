@@ -14,7 +14,7 @@ export function NotFoundPage() {
 
       <main className="relative z-10 w-full max-w-lg flex items-center justify-center">
         <div className="relative w-full">
-          {/* Offset Back Layer */}
+          {/* Offset layer behind the card */}
           <div
             className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rounded-lg border"
             style={
@@ -31,7 +31,7 @@ export function NotFoundPage() {
             aria-hidden="true"
           />
 
-          {/* Main 404 Card */}
+          {/* Card */}
           <div
             className="relative rounded-lg border p-9 flex flex-col items-center text-center gap-4"
             style={

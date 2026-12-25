@@ -2,9 +2,6 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { MoodioLogo } from '../common/MoodioLogo';
 
-/**
- * Locked Sound / Mute Icon (#1 Classic Speaker + Cross with larger crisp X)
- */
 function SoundIcon({ muted = false }) {
   return muted ? (
     <svg
@@ -62,12 +59,7 @@ function GlobeIcon() {
   );
 }
 
-/**
- * Final Locked TopBar:
- * - Logo #1 (Classic 5-Bar Equalizer)
- * - Subtitle #8 (White -> Emerald -> White Shimmer)
- * - Sound Icon #1 (larger X on mute), Dark/Light #6 blur morph, EN/ID #7 scale pulse
- */
+/** Dashboard header: logo, title, and the sound, theme, and language buttons. */
 export function TopBar() {
   const {
     t,
@@ -83,7 +75,6 @@ export function TopBar() {
   const isDark = theme === 'dark';
   const langLabel = lang === 'en' ? 'EN' : 'ID';
 
-  // Locked Subtitle #8: White -> Emerald -> White Shimmer
   const subtitleStyle = {
     backgroundImage: isDark
       ? 'linear-gradient(90deg, #FFFFFF 0%, #6EE7B7 50%, #FFFFFF 100%)'
@@ -94,17 +85,17 @@ export function TopBar() {
   };
 
   const iconBtnClass =
-    'tb-hover-5 h-8 shrink-0 rounded-full border border-[#CBD5E1] dark:border-mint-flat/40 bg-[#F1F5F9] dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
+    'topbar-btn h-8 shrink-0 rounded-full border border-[#CBD5E1] dark:border-mint-flat/40 bg-[#F1F5F9] dark:bg-[#03110C] text-black dark:text-white inline-flex items-center justify-center cursor-pointer transition-all duration-150';
 
   return (
     <div className="px-3 sm:px-page-margin pt-3 shrink-0">
       <div className="relative h-12 sm:h-14 px-3 sm:px-5 rounded-full bg-light-surface/95 dark:bg-[#030F0B]/95 border border-light-hairline dark:border-mint-flat/35 grid grid-cols-3 items-center gap-2 sm:gap-3 transition-colors duration-200">
-        {/* Left: Logo Only */}
+        {/* Left: logo */}
         <div className="flex items-center justify-start">
           <button
             type="button"
             onClick={() => navigateWithTransition('welcome')}
-            className="tb-hover-5 w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full inline-flex items-center justify-center border border-[#CBD5E1] dark:border-dark-hairline bg-[#F1F5F9] dark:bg-dark-canvas text-black dark:text-white cursor-pointer transition-all duration-150"
+            className="topbar-btn w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full inline-flex items-center justify-center border border-[#CBD5E1] dark:border-dark-hairline bg-[#F1F5F9] dark:bg-dark-canvas text-black dark:text-white cursor-pointer transition-all duration-150"
             title={t.topbar.backWelcome}
             aria-label={t.topbar.backWelcome}
           >
@@ -112,7 +103,7 @@ export function TopBar() {
           </button>
         </div>
 
-        {/* Center: MOODIO + Locked Subtitle #8 */}
+        {/* Center: title */}
         <div className="flex flex-col items-center justify-center text-center min-w-0">
           <span className="font-display text-[15px] font-bold text-black dark:text-white tracking-[0.2em] uppercase leading-none">
             MOODIO
@@ -125,7 +116,7 @@ export function TopBar() {
           </span>
         </div>
 
-        {/* Right: Sound -> Dark/Light -> ID/EN */}
+        {/* Right: sound, theme, language */}
         <div className="flex items-center justify-end gap-1.5 sm:gap-2">
           <button
             type="button"
